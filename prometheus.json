@@ -1,0 +1,15 @@
+{
+  "format": "prometheus-repo/1",
+  "project": "stellar-filesystem",
+  "title": "Stellar.FileSystem",
+  "version": {
+    "file": "Stellar.FileSystem.stellar.module",
+    "regex": "\"Version\"\\s*:\\s*\"([^\"]+)\""
+  },
+  "docs": [
+    {
+      "path": "Docs"
+    }
+  ],
+  "static": "docfx.json"
+}
