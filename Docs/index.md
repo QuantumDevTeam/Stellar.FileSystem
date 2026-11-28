@@ -2,8 +2,7 @@
 
 File system of the engine
 
-A `CoreModule` module of [StellarEngine](https://quantumdevteam.github.io/StellarEngine-Mono/). Its site is https://quantumdevteam.github.io/Stellar.FileSystem/, built from the Markdown
-files of `Docs/` with DocFX; the whole engine, with every module, is on the site of the orchestra.
+A `CoreModule` module of [StellarEngine](prometheus:stellar-engine). Its documentation is on the [docs site](prometheus:stellar-filesystem), built from the Markdown files of `Docs/`; the whole engine, with every module, is on the site of the orchestra.
 
 ## Using it
 
@@ -42,4 +41,4 @@ with `AddDriver` (the catalog `Drivers`); the contracts are in `Stellar.Kernel.F
 stellar modules build Stellar.FileSystem --tests
 ```
 
-See [the README](../README.md) for the layout of the module.
+See [the README](https://github.com/QuantumDevTeam/Stellar.FileSystem#readme) for the layout of the module.

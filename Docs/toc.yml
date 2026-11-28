@@ -1,7 +1,7 @@
-# Navigation of the documentation site of the module (DocFX). Paths are relative to this file.
+# Navigation of the documentation of the module (the bundle of the site). Paths are relative to this file.
 - name: Home
   href: index.md
 - name: README
-  href: ../README.md
+  href: https://github.com/QuantumDevTeam/Stellar.FileSystem#readme
 - name: StellarEngine
-  href: https://quantumdevteam.github.io/StellarEngine-Mono/
+  href: prometheus:stellar-engine
