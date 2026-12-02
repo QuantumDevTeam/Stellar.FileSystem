@@ -69,10 +69,10 @@ public sealed class FoldersTests
         var configuration = new RuntimeConfiguration();
         EngineMounts.Of(configuration).Select(mount => mount.Name).Should().Equal("app");
 
-        configuration.Settings[EngineMounts.AssetsSetting] = "Content";
+        configuration.Settings[nameof(FileSystemSettings.AssetsFolder)] = "Content";
         SourceOf(configuration, Folders.Assets).Should().Be(Path.Combine(SystemFolders.App, "Content"));
 
-        configuration.Settings[EngineMounts.AssetsSetting] = _root;
+        configuration.Settings[nameof(FileSystemSettings.AssetsFolder)] = _root;
         SourceOf(configuration, Folders.Assets).Should().Be(_root);
     }
 
