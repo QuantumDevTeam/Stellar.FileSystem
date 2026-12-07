@@ -1,3 +1,4 @@
+using Stellar.Core.Settings;
 using Stellar.Kernel.Configuration;
 using Stellar.Kernel.FileSystem;
 
@@ -7,18 +8,10 @@ namespace Stellar.FileSystem;
 /// Tells where the domains of <see cref="Folders"/> lie for an application.
 /// </summary>
 /// <remarks>
-/// The settings <c>AssetsFolder</c> and <c>ResourcesFolder</c> (the <c>Runtime</c> section of the
-/// <c>.stellar.project</c>, or <c>--stellar:AssetsFolder=...</c>) move the assets and the resources: relative to the
-/// application, or a full path.
+/// <see cref="FileSystemSettings"/> move the assets and the resources: relative to the application, or a full path.
 /// </remarks>
 public static class EngineMounts
 {
-    /// <summary>The setting of the folder of the assets, <c>Assets</c> by default.</summary>
-    public const string AssetsSetting = "AssetsFolder";
-
-    /// <summary>The setting of the folder of the resources, <c>Resources</c> by default.</summary>
-    public const string ResourcesSetting = "ResourcesFolder";
-
     /// <summary>The folder of applications that name no company.</summary>
     public const string DefaultCompany = "Starlet";
 
@@ -29,14 +22,10 @@ public static class EngineMounts
     }
 
     // A folder nobody asked for may be missing; one asked for by name must be there (Mount throws)
-    private static void AddContent(
-        List<DomainMount> mounts, FilePath root, RuntimeConfiguration configuration,
-        string setting, string byDefault
-    )
+    private static void AddContent(List<DomainMount> mounts, FilePath root, string? folder, string byDefault)
     {
-        bool asked = configuration.Settings.TryGetValue(setting, out string? folder)
-                     && !string.IsNullOrWhiteSpace(folder);
-        string full = Path.GetFullPath(asked ? folder! : byDefault, SystemFolders.App);
+        bool asked = folder is not null;
+        string full = Path.GetFullPath(folder ?? byDefault, SystemFolders.App);
 
         if (asked || Directory.Exists(full)) mounts.Add(ReadOnly(root, full));
     }
@@ -61,17 +50,29 @@ public static class EngineMounts
     }
 
     /// <summary>
-    /// Gets the domains to mount for an application.
+    /// Gets the domains to mount for an application, with the settings of its configuration.
     /// </summary>
-    /// <param name="configuration">The configuration of the application.</param>
+    /// <param name="configuration">The configuration of the module: what the application is, and the settings.</param>
     /// <returns>The domains, in the order they are mounted.</returns>
     public static IReadOnlyList<DomainMount> Of(RuntimeConfiguration configuration)
     {
+        return Of(configuration, OptionReader.Read<FileSystemSettings>(configuration));
+    }
+
+    /// <summary>
+    /// Gets the domains to mount for an application.
+    /// </summary>
+    /// <param name="configuration">What the application is: its name and company name the folders of the user.</param>
+    /// <param name="settings">Where the assets and the resources are.</param>
+    /// <returns>The domains, in the order they are mounted.</returns>
+    public static IReadOnlyList<DomainMount> Of(RuntimeConfiguration configuration, FileSystemSettings settings)
+    {
         ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(settings);
 
         List<DomainMount> mounts = [ReadOnly(Folders.App, SystemFolders.App)];
-        AddContent(mounts, Folders.Assets, configuration, AssetsSetting, "Assets");
-        AddContent(mounts, Folders.Resources, configuration, ResourcesSetting, "Resources");
+        AddContent(mounts, Folders.Assets, settings.AssetsFolder, "Assets");
+        AddContent(mounts, Folders.Resources, settings.ResourcesFolder, "Resources");
 
         // Without a name all applications would share one folder, or get the whole folder of the user
         string project = FolderName(configuration.ProjectName);

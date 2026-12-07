@@ -1,6 +1,8 @@
+using Stellar.Core.Settings;
 using Stellar.Kernel.Configuration;
 using Stellar.Kernel.EntryPoint;
 using Stellar.Kernel.FileSystem;
+using Stellar.Kernel.LoggingSystem;
 using Stellar.Kernel.Services;
 
 namespace Stellar.FileSystem;
@@ -23,7 +25,9 @@ public sealed class FileSystemEntryPoint(RuntimeConfiguration configuration)
         _services = services;
         _fileSystem = VirtualFileSystem.CreateDefault();
 
-        foreach (DomainMount mount in EngineMounts.Of(RuntimeConfiguration)) _fileSystem.Mount(mount);
+        var settings = OptionReader.Read<FileSystemSettings>(RuntimeConfiguration);
+        foreach (string problem in settings.Problems) context.Logger?.Warning(problem);
+        foreach (DomainMount mount in EngineMounts.Of(RuntimeConfiguration, settings)) _fileSystem.Mount(mount);
 
         services.Set<IFileSystem>(_fileSystem);
 
