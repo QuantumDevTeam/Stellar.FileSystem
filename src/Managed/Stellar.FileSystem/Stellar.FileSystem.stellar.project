@@ -1,0 +1,7 @@
+{
+    "Project": {
+        "StellarEntryPoint": "Stellar.FileSystem.FileSystemEntryPoint"
+    },
+    "Runtime": {
+    }
+}

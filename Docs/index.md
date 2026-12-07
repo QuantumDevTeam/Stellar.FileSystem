@@ -2,7 +2,7 @@
 
 File system of the engine
 
-A `CoreModule` module of [StellarEngine](prometheus:stellar-engine). Its documentation is on the [docs site](prometheus:stellar-filesystem), built from the Markdown files of `Docs/`; the whole engine, with every module, is on the site of the orchestra.
+A `CoreModule` module of [StellarEngine](prometheus:stellar-engine). Its documentation is on the [docs site](prometheus:stellar-filesystem), built from the Markdown files of `Docs/`; the whole engine, with every module, is on the [site of the engine](prometheus:stellar-engine).
 
 ## Using it
 
@@ -34,6 +34,19 @@ The code names domains, never places of the machine: those are given once, when 
 
 A driver of another scheme (an archive, a network, a world of a game) implements `IFileDriver` and is registered
 with `AddDriver` (the catalog `Drivers`); the contracts are in `Stellar.Kernel.FileSystem`.
+
+## Settings
+
+The module has its own: the `Runtime` section of `Stellar.FileSystem.stellar.project`, baked into the module. A game
+changes them with keys `Stellar.FileSystem:<Setting>` in the `Runtime` section of its `.stellar.project`, or on the
+command line (`--stellar:Stellar.FileSystem:AssetsFolder=Content`), which wins.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `AssetsFolder` | `Assets` of the application | The folder of `assets://`, relative to the application or full |
+| `ResourcesFolder` | `Resources` of the application | The folder of `resources://`, relative to the application or full |
+
+A folder nobody named may be missing; one named must be there.
 
 ## Working on it
 
