@@ -134,7 +134,7 @@ public sealed class DirectoryDomainTests
     [Fact]
     public async Task Watch_ReportsChanges()
     {
-        List<FileChange> changes = new();
+        List<FileChange> changes = [];
         var created = new TaskCompletionSource();
 
         using (_fileSystem.Watch(FilePath.Root("disk"), true, change =>

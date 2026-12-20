@@ -156,7 +156,7 @@ public class FileSystemTests
     {
         using VirtualFileSystem fileSystem = WithMemory("mem");
         fileSystem.CreateDirectory(FilePath.Parse("mem://watched"));
-        List<FileChange> changes = new();
+        List<FileChange> changes = [];
 
         using (fileSystem.Watch(FilePath.Parse("mem://watched"), true, changes.Add))
         {

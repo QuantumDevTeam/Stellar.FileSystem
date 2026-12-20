@@ -17,7 +17,7 @@ public static class FileSystemFiles
     private static byte[] ReadToEnd(Stream stream)
     {
         if (stream is MemoryStream memory && memory.TryGetBuffer(out ArraySegment<byte> segment))
-            return segment.AsSpan((int)memory.Position).ToArray();
+            return [.. segment.AsSpan((int)memory.Position)];
 
         var buffer = new MemoryStream(stream.CanSeek ? (int)Math.Min(stream.Length, int.MaxValue) : 0);
         stream.CopyTo(buffer);

@@ -105,7 +105,7 @@ public sealed class MemoryDomain
         {
             lock (domain._sync)
             {
-                domain._watchers = domain._watchers.Where(w => !ReferenceEquals(w, watcher)).ToArray();
+                domain._watchers = [.. domain._watchers.Where(w => !ReferenceEquals(w, watcher))];
             }
         }
     }
@@ -178,7 +178,7 @@ public sealed class MemoryDomain
     /// <inheritdoc/>
     protected override IEnumerable<FileEntry> EnumerateCore(string directory, string pattern, bool recursive)
     {
-        List<FileEntry> entries = new();
+        List<FileEntry> entries = [];
         lock (_sync)
         {
             if (!_directories.Contains(directory)) throw DirectoryNotFound(directory);
@@ -265,9 +265,11 @@ public sealed class MemoryDomain
             {
                 if (!_directories.Contains(path)) return false;
 
-                string[] inside = _files.Keys.Where(file => DomainPaths.IsIn(file, path, true))
-                    .Concat(_directories.Where(directory => DomainPaths.IsIn(directory, path, true)))
-                    .ToArray();
+                string[] inside =
+                [
+                    .. _files.Keys.Where(file => DomainPaths.IsIn(file, path, true)),
+                    .. _directories.Where(directory => DomainPaths.IsIn(directory, path, true))
+                ];
                 if (inside.Length > 0 && !recursive)
                     throw new IOException($"'{PathOf(path)}' is not empty");
 

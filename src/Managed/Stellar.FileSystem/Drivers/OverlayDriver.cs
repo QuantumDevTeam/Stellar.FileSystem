@@ -52,11 +52,13 @@ internal sealed class OverlayDomain
     public OverlayDomain(DomainMount mount, IFileSystem fileSystem)
         : base(mount, fileSystem, CapabilitiesOf(mount))
     {
-        _layers = (mount.Source ?? string.Empty)
+        _layers =
+        [
+            .. (mount.Source ?? string.Empty)
             .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             .Select(layer => FileSystemNames.NormalizeName(layer, nameof(mount)))
             .Distinct(StringComparer.Ordinal)
-            .ToArray();
+        ];
 
         if (_layers.Length == 0)
             throw new ArgumentException($"The overlay '{Name}' names no layers: " +
@@ -199,9 +201,11 @@ internal sealed class OverlayDomain
 
     protected override IEnumerable<FileEntry> EnumerateCore(string directory, string pattern, bool recursive)
     {
-        IDomain[] layers = Layers()
-            .Where(layer => layer.TryGetEntry(directory, out FileEntry entry) && entry.IsDirectory)
-            .ToArray();
+        IDomain[] layers =
+        [
+            .. Layers()
+                .Where(layer => layer.TryGetEntry(directory, out FileEntry entry) && entry.IsDirectory)
+        ];
         if (layers.Length == 0)
             throw DirectoryNotFound(directory);
 
@@ -265,7 +269,7 @@ internal sealed class OverlayDomain
 
     protected override IDisposable WatchCore(string directory, bool recursive, Action<FileChange> handler)
     {
-        List<IDisposable> watches = new();
+        List<IDisposable> watches = [];
         foreach (IDomain layer in Layers())
         {
             if ((layer.Capabilities & DomainCapabilities.Watch) == 0) continue;

@@ -146,7 +146,7 @@ internal sealed class AssemblyDomain
         if (!_directories.Contains(directory))
             throw DirectoryNotFound(directory);
 
-        List<FileEntry> entries = new();
+        List<FileEntry> entries = [];
         foreach (string path in _directories)
             if (DomainPaths.IsIn(path, directory, recursive) && DomainPaths.Matches(pattern, DomainPaths.NameOf(path)))
                 entries.Add(DirectoryEntryOf(path, _lastWriteTimeUtc, _lastWriteTimeUtc));
