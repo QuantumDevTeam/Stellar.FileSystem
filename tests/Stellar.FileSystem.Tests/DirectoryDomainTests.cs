@@ -5,7 +5,9 @@ namespace Stellar.FileSystem.Tests;
 public sealed class DirectoryDomainTests
     : IDisposable
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "Stellar.FileSystem.Tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root =
+        Path.Combine(Path.GetTempPath(), "Stellar.FileSystem.Tests", Guid.NewGuid().ToString("N"));
+
     private readonly VirtualFileSystem _fileSystem = VirtualFileSystem.CreateDefault();
 
     public DirectoryDomainTests()
@@ -18,7 +20,7 @@ public sealed class DirectoryDomainTests
     {
         _fileSystem.Dispose();
         // Directory.Delete removes links as links, never what they lead to
-        if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
+        if (Directory.Exists(_root)) Directory.Delete(_root, true);
     }
 
     [Fact]
@@ -31,24 +33,26 @@ public sealed class DirectoryDomainTests
     [Fact]
     public void ReadOnly_NeedsTheDirectory_AndRefusesWrites()
     {
-        var options = new Dictionary<string, string> { ["readonly"] = "true" };
-        _fileSystem.Invoking(fs => fs.Mount(new DomainMount("missing", DomainScheme.Directory, Path.Combine(_root, "missing"), options)))
+        Dictionary<string, string> options = new() { ["readonly"] = "true" };
+        _fileSystem.Invoking(fs =>
+                fs.Mount(new DomainMount("missing", DomainScheme.Directory, Path.Combine(_root, "missing"), options)))
             .Should().Throw<DirectoryNotFoundException>();
 
         _fileSystem.Mount(new DomainMount("ro", DomainScheme.Directory, _root, options));
-        _fileSystem.Invoking(fs => fs.WriteAllText(FilePath.Parse("ro://a.txt"), "x")).Should().Throw<NotSupportedException>();
+        _fileSystem.Invoking(fs => fs.WriteAllText(FilePath.Parse("ro://a.txt"), "x")).Should()
+            .Throw<NotSupportedException>();
     }
 
     [Fact]
     public void Files_GoUnderTheRoot()
     {
-        var path = FilePath.Parse("disk://saves/slot1/game.json");
+        FilePath path = FilePath.Parse("disk://saves/slot1/game.json");
         _fileSystem.WriteAllText(path, "{\"level\":1}");
 
         File.ReadAllText(Path.Combine(_root, "saves", "slot1", "game.json")).Should().Be("{\"level\":1}");
         _fileSystem.ReadAllText(path).Should().Be("{\"level\":1}");
 
-        var entry = _fileSystem.GetEntry(path);
+        FileEntry entry = _fileSystem.GetEntry(path);
         entry.Length.Should().Be(11);
         entry.Content.MediaType.Should().Be("application/json");
         entry.Revision.Should().NotBe(0);
@@ -57,10 +61,10 @@ public sealed class DirectoryDomainTests
     [Fact]
     public void AtomicWrite_ShowsNoTemporaryFile()
     {
-        var path = FilePath.Parse("disk://settings.ini");
+        FilePath path = FilePath.Parse("disk://settings.ini");
         _fileSystem.WriteAllText(path, "old");
 
-        using (var stream = _fileSystem.Open(path, FileOpenOptions.Replace))
+        using (Stream stream = _fileSystem.Open(path, FileOpenOptions.Replace))
         {
             stream.Write("new"u8);
             _fileSystem.ReadAllText(path).Should().Be("old");
@@ -77,19 +81,22 @@ public sealed class DirectoryDomainTests
         _fileSystem.WriteAllText(FilePath.Parse("disk://a/one.txt"), "1");
         _fileSystem.WriteAllText(FilePath.Parse("disk://a/b/two.json"), "2");
 
-        _fileSystem.Enumerate(FilePath.Parse("disk://a")).Select(e => e.Path.Value).Should().BeEquivalentTo("a/one.txt", "a/b");
-        _fileSystem.Enumerate(FilePath.Root("disk"), "*.json", recursive: true).Select(e => e.Path.Value).Should().Equal("a/b/two.json");
-        _fileSystem.Invoking(fs => fs.Enumerate(FilePath.Parse("disk://none")).ToList()).Should().Throw<DirectoryNotFoundException>();
+        _fileSystem.Enumerate(FilePath.Parse("disk://a")).Select(e => e.Path.Value).Should()
+            .BeEquivalentTo("a/one.txt", "a/b");
+        _fileSystem.Enumerate(FilePath.Root("disk"), "*.json", true).Select(e => e.Path.Value).Should()
+            .Equal("a/b/two.json");
+        _fileSystem.Invoking(fs => fs.Enumerate(FilePath.Parse("disk://none")).ToList()).Should()
+            .Throw<DirectoryNotFoundException>();
     }
 
     [Fact]
     public void RandomAccess_ReadsTheDisk()
     {
-        var path = FilePath.Parse("disk://pack.bin");
+        FilePath path = FilePath.Parse("disk://pack.bin");
         _fileSystem.WriteAllBytes(path, [10, 11, 12, 13]);
 
-        using var file = _fileSystem.OpenRandomAccess(path);
-        var buffer = new byte[2];
+        using IRandomAccessFile file = _fileSystem.OpenRandomAccess(path);
+        byte[] buffer = new byte[2];
         file.Read(2, buffer).Should().Be(2);
         buffer.Should().Equal(12, 13);
     }
@@ -97,35 +104,46 @@ public sealed class DirectoryDomainTests
     [Fact]
     public void ALinkOutOfTheRoot_IsRefused()
     {
-        var outside = Path.Combine(Path.GetTempPath(), "Stellar.FileSystem.Tests", Guid.NewGuid().ToString("N") + "-outside");
+        string outside = Path.Combine(Path.GetTempPath(), "Stellar.FileSystem.Tests",
+            Guid.NewGuid().ToString("N") + "-outside");
         Directory.CreateDirectory(outside);
         File.WriteAllText(Path.Combine(outside, "secret.txt"), "secret");
 
         try
         {
-            try { Directory.CreateSymbolicLink(Path.Combine(_root, "escape"), outside); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return; } // No right to make links here
+            try
+            {
+                Directory.CreateSymbolicLink(Path.Combine(_root, "escape"), outside);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return;
+            } // No right to make links here
 
-            var path = FilePath.Parse("disk://escape/secret.txt");
+            FilePath path = FilePath.Parse("disk://escape/secret.txt");
             _fileSystem.Exists(path).Should().BeFalse();
             _fileSystem.Invoking(fs => fs.ReadAllText(path)).Should().Throw<UnauthorizedAccessException>();
             _fileSystem.Enumerate(FilePath.Root("disk"), recursive: true).Should().BeEmpty();
         }
         finally
         {
-            Directory.Delete(outside, recursive: true);
+            Directory.Delete(outside, true);
         }
     }
 
     [Fact]
     public async Task Watch_ReportsChanges()
     {
-        var changes = new List<FileChange>();
+        List<FileChange> changes = new();
         var created = new TaskCompletionSource();
 
-        using (_fileSystem.Watch(FilePath.Root("disk"), recursive: true, change =>
+        using (_fileSystem.Watch(FilePath.Root("disk"), true, change =>
                {
-                   lock (changes) changes.Add(change);
+                   lock (changes)
+                   {
+                       changes.Add(change);
+                   }
+
                    if (change.Path.Value == "watched.txt") created.TrySetResult();
                }))
         {
@@ -133,6 +151,9 @@ public sealed class DirectoryDomainTests
             (await Task.WhenAny(created.Task, Task.Delay(TimeSpan.FromSeconds(10)))).Should().Be(created.Task);
         }
 
-        lock (changes) changes.Should().Contain(c => c.Path == FilePath.Parse("disk://watched.txt"));
+        lock (changes)
+        {
+            changes.Should().Contain(c => c.Path == FilePath.Parse("disk://watched.txt"));
+        }
     }
 }

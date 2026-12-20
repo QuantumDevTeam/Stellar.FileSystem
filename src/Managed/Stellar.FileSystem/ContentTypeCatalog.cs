@@ -18,7 +18,7 @@ public sealed class ContentTypeCatalog()
         var catalog = new ContentTypeCatalog();
 
         // text
-        foreach (var (extension, mediaType) in new[]
+        foreach ((string extension, string mediaType) in new[]
                  {
                      // application/*
                      (".json", "application/json"), (".xml", "application/xml"), (".yaml", "application/yaml"),
@@ -40,7 +40,7 @@ public sealed class ContentTypeCatalog()
             catalog.Set(extension, new ContentType(mediaType, ContentKind.Text, "utf-8"));
 
         // binary
-        foreach (var (extension, mediaType) in new[]
+        foreach ((string extension, string mediaType) in new[]
                  {
                      // images
                      (".png", "image/png"), (".jpg", "image/jpeg"), (".jpeg", "image/jpeg"), (".bmp", "image/bmp"),
@@ -57,7 +57,7 @@ public sealed class ContentTypeCatalog()
                      // other
                      (".bin", "application/octet-stream"),
                      (".zip", "application/zip"),
-                     (".dll", "application/x-msdownload"),
+                     (".dll", "application/x-msdownload")
                  })
             catalog.Set(extension, new ContentType(mediaType, ContentKind.Binary));
 
@@ -67,8 +67,8 @@ public sealed class ContentTypeCatalog()
     /// <inheritdoc/>
     public ContentType Resolve(FilePath path)
     {
-        var extension = path.Extension;
-        return extension.Length > 0 && TryGet(extension, out var contentType)
+        string extension = path.Extension;
+        return extension.Length > 0 && TryGet(extension, out ContentType contentType)
             ? contentType
             : ContentType.OctetStream;
     }

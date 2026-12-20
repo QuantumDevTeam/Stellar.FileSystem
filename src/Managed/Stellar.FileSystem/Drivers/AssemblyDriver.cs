@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Collections.Concurrent;
 using System.Reflection;
+
 using Stellar.Core.Quantization;
 using Stellar.FileSystem.Domains;
 using Stellar.Kernel.FileSystem;
@@ -25,7 +26,10 @@ public sealed class AssemblyDriver()
     public DomainScheme Scheme => DomainScheme.Assembly;
 
     /// <inheritdoc/>
-    public IDomain Mount(DomainMount mount, IFileSystem fileSystem) => new AssemblyDomain(mount, fileSystem);
+    public IDomain Mount(DomainMount mount, IFileSystem fileSystem)
+    {
+        return new AssemblyDomain(mount, fileSystem);
+    }
 }
 
 internal sealed class AssemblyDomain
@@ -44,7 +48,7 @@ internal sealed class AssemblyDomain
         if (string.IsNullOrWhiteSpace(source))
             throw new ArgumentException("The source of an asm domain is the name of an assembly");
 
-        foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+        foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
             if (string.Equals(assembly.GetName().Name, source, StringComparison.OrdinalIgnoreCase))
                 return assembly;
 
@@ -62,9 +66,9 @@ internal sealed class AssemblyDomain
         string? prefix = null;
         mount.Options?.TryGetValue("prefix", out prefix);
 
-        foreach (var name in _assembly.GetManifestResourceNames())
+        foreach (string name in _assembly.GetManifestResourceNames())
         {
-            var logical = name;
+            string logical = name;
             if (prefix is not null)
             {
                 if (!name.StartsWith(prefix, StringComparison.Ordinal)) continue;
@@ -72,9 +76,9 @@ internal sealed class AssemblyDomain
             }
 
             // A resource whose name cannot be a path is not a file of the domain
-            if (!FileSystemNames.TryNormalizePath(logical, out var path) || path.Length == 0) continue;
+            if (!FileSystemNames.TryNormalizePath(logical, out string path) || path.Length == 0) continue;
             if (!_resources.TryAdd(path, name)) continue;
-            foreach (var ancestor in DomainPaths.AncestorsOf(path))
+            foreach (string ancestor in DomainPaths.AncestorsOf(path))
                 _directories.Add(ancestor);
         }
 
@@ -85,22 +89,28 @@ internal sealed class AssemblyDomain
 
     private Stream OpenResource(string path)
     {
-        if (!_resources.TryGetValue(path, out var name)) throw NotFound(path);
+        if (!_resources.TryGetValue(path, out string? name)) throw NotFound(path);
         return _assembly.GetManifestResourceStream(name) ?? throw NotFound(path);
     }
 
     private long LengthOf(string path)
     {
-        using var stream = OpenResource(path);
+        using Stream stream = OpenResource(path);
         return stream.CanSeek ? stream.Length : -1;
     }
 
     private sealed unsafe class UnmanagedMemory(byte* pointer, int length)
         : MemoryManager<byte>
     {
-        public override Span<byte> GetSpan() => new(pointer, length);
+        public override Span<byte> GetSpan()
+        {
+            return new Span<byte>(pointer, length);
+        }
 
-        public override MemoryHandle Pin(int elementIndex = 0) => new(pointer + elementIndex);
+        public override MemoryHandle Pin(int elementIndex = 0)
+        {
+            return new MemoryHandle(pointer + elementIndex);
+        }
 
         public override void Unpin()
         {
@@ -111,8 +121,10 @@ internal sealed class AssemblyDomain
         }
     }
 
-    protected override bool ExistsCore(string path) =>
-        _resources.ContainsKey(path) || _directories.Contains(path);
+    protected override bool ExistsCore(string path)
+    {
+        return _resources.ContainsKey(path) || _directories.Contains(path);
+    }
 
     protected override bool TryGetEntryCore(string path, out FileEntry entry)
     {
@@ -134,12 +146,12 @@ internal sealed class AssemblyDomain
         if (!_directories.Contains(directory))
             throw DirectoryNotFound(directory);
 
-        var entries = new List<FileEntry>();
-        foreach (var path in _directories)
+        List<FileEntry> entries = new();
+        foreach (string path in _directories)
             if (DomainPaths.IsIn(path, directory, recursive) && DomainPaths.Matches(pattern, DomainPaths.NameOf(path)))
                 entries.Add(DirectoryEntryOf(path, _lastWriteTimeUtc, _lastWriteTimeUtc));
 
-        foreach (var path in _resources.Keys)
+        foreach (string path in _resources.Keys)
             if (DomainPaths.IsIn(path, directory, recursive) && DomainPaths.Matches(pattern, DomainPaths.NameOf(path)))
                 entries.Add(FileEntryOf(path, LengthOf(path), _lastWriteTimeUtc, _lastWriteTimeUtc, _revision));
 
@@ -159,7 +171,7 @@ internal sealed class AssemblyDomain
         if (_memory.TryGetValue(path, out data)) return true;
         if (!_resources.ContainsKey(path)) return false;
 
-        using var stream = OpenResource(path);
+        using Stream stream = OpenResource(path);
         if (stream is not UnmanagedMemoryStream unmanaged) return false;
 
         // The resource lies in the image of the assembly, which lives as long as the domain holds it
@@ -174,10 +186,11 @@ internal sealed class AssemblyDomain
 
     protected override IRandomAccessFile OpenRandomAccessCore(string path)
     {
-        if (TryGetMemoryCore(path, out var data)) return new MemoryRandomAccessFile(PathOf(path), data);
+        if (TryGetMemoryCore(path, out ReadOnlyMemory<byte> data))
+            return new MemoryRandomAccessFile(PathOf(path), data);
 
         // A dynamic assembly: its resources are streams only
-        using var stream = OpenResource(path);
+        using Stream stream = OpenResource(path);
         var copy = new MemoryStream();
         stream.CopyTo(copy);
         return new MemoryRandomAccessFile(PathOf(path), copy.ToArray());

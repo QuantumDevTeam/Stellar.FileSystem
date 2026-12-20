@@ -10,19 +10,25 @@ public static class DomainPaths
     /// <summary>
     /// Joins a directory and a name.
     /// </summary>
-    public static string Join(string directory, string name) => directory.Length == 0 ? name : directory + "/" + name;
+    public static string Join(string directory, string name)
+    {
+        return directory.Length == 0 ? name : directory + "/" + name;
+    }
 
     /// <summary>
     /// Gets the last segment of a path.
     /// </summary>
-    public static string NameOf(string path) => path.Substring(path.LastIndexOf('/') + 1);
+    public static string NameOf(string path)
+    {
+        return path.Substring(path.LastIndexOf('/') + 1);
+    }
 
     /// <summary>
     /// Gets the directory of a path; an empty string for the root and what lies in it.
     /// </summary>
     public static string ParentOf(string path)
     {
-        var slash = path.LastIndexOf('/');
+        int slash = path.LastIndexOf('/');
         return slash < 0 ? string.Empty : path.Substring(0, slash);
     }
 
@@ -31,7 +37,7 @@ public static class DomainPaths
     /// </summary>
     public static IEnumerable<string> AncestorsOf(string path)
     {
-        for (var slash = path.LastIndexOf('/'); slash > 0; slash = path.LastIndexOf('/', slash - 1))
+        for (int slash = path.LastIndexOf('/'); slash > 0; slash = path.LastIndexOf('/', slash - 1))
             yield return path.Substring(0, slash);
     }
 
@@ -44,7 +50,8 @@ public static class DomainPaths
 
         int start;
         if (directory.Length == 0) start = 0;
-        else if (path.Length > directory.Length && path[directory.Length] == '/' && path.StartsWith(directory, StringComparison.Ordinal))
+        else if (path.Length > directory.Length && path[directory.Length] == '/' &&
+                 path.StartsWith(directory, StringComparison.Ordinal))
             start = directory.Length + 1;
         else return false;
 
@@ -54,6 +61,8 @@ public static class DomainPaths
     /// <summary>
     /// Gets whether a name matches a pattern of <c>*</c> and <c>?</c>.
     /// </summary>
-    public static bool Matches(string pattern, string name, bool ignoreCase = false) =>
-        pattern == "*" || FileSystemName.MatchesSimpleExpression(pattern, name, ignoreCase);
+    public static bool Matches(string pattern, string name, bool ignoreCase = false)
+    {
+        return pattern == "*" || FileSystemName.MatchesSimpleExpression(pattern, name, ignoreCase);
+    }
 }
