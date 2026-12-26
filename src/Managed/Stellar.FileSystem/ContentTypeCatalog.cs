@@ -37,7 +37,9 @@ public sealed class ContentTypeCatalog()
                      // images
                      (".svg", "image/svg+xml")
                  })
+        {
             catalog.Set(extension, new ContentType(mediaType, ContentKind.Text, "utf-8"));
+        }
 
         // binary
         foreach ((string extension, string mediaType) in new[]
@@ -59,7 +61,9 @@ public sealed class ContentTypeCatalog()
                      (".zip", "application/zip"),
                      (".dll", "application/x-msdownload")
                  })
+        {
             catalog.Set(extension, new ContentType(mediaType, ContentKind.Binary));
+        }
 
         return catalog;
     }
@@ -78,8 +82,11 @@ public sealed class ContentTypeCatalog()
     {
         ArgumentNullException.ThrowIfNull(key);
         if (key.Length < 2 || key[0] != '.' || key.IndexOfAny(['/', '\\', ' ']) >= 0)
-            throw new ArgumentException($"'{key}' is not an extension: " +
-                                        $"expected a dot and a name, such as .png", nameof(key));
+        {
+            throw new ArgumentException($"'{key}' is not an extension: " + $"expected a dot and a name, such as .png",
+                nameof(key));
+        }
+
         return key;
     }
 
@@ -87,6 +94,8 @@ public sealed class ContentTypeCatalog()
     protected override void Validate(string key, ContentType value)
     {
         if (value.IsUnknown)
+        {
             throw new ArgumentException($"The unknown content type cannot be set for '{key}'", nameof(value));
+        }
     }
 }

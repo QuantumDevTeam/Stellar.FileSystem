@@ -123,9 +123,16 @@ internal sealed class AtomicFileStream
     {
         // The bytes reach the disk before the file takes their place
         bool commit = disposing && Volatile.Read(ref _committed) == 0 && CanWrite;
-        if (commit) Flush(true);
+        if (commit)
+        {
+            Flush(true);
+        }
+
         base.Dispose(disposing);
-        if (commit) Commit();
+        if (commit)
+        {
+            Commit();
+        }
     }
 
     public override async ValueTask DisposeAsync()
@@ -144,7 +151,10 @@ internal sealed class AtomicFileStream
 
     private void Commit()
     {
-        if (Interlocked.Exchange(ref _committed, 1) != 0) return;
+        if (Interlocked.Exchange(ref _committed, 1) != 0)
+        {
+            return;
+        }
 
         if (_failed)
         {
@@ -184,9 +194,10 @@ internal sealed class DirectoryDomain
 
     private static DomainCapabilities CapabilitiesOf(DomainMount mount)
     {
-        DomainCapabilities capabilities = DomainCapabilities.Read | DomainCapabilities.Enumerate |
-                                          DomainCapabilities.Watch |
-                                          DomainCapabilities.RandomAccess;
+        DomainCapabilities capabilities = DomainCapabilities.Read
+                                          | DomainCapabilities.Enumerate
+                                          | DomainCapabilities.Watch
+                                          | DomainCapabilities.RandomAccess;
         return GetFlag(mount.Options, "readonly", false)
             ? capabilities
             : capabilities | DomainCapabilities.Write | DomainCapabilities.AtomicWrite;
@@ -197,8 +208,11 @@ internal sealed class DirectoryDomain
     {
         if (string.IsNullOrWhiteSpace(mount.Source)
             || !Path.IsPathFullyQualified(mount.Source))
-            throw new ArgumentException($"The source of the dir domain '{mount.Name}' must be a full path, " +
-                                        $"resolved by the runtime: '{mount.Source}'", nameof(mount));
+        {
+            throw new ArgumentException(
+                $"The source of the dir domain '{mount.Name}' must be a full path, "
+                + $"resolved by the runtime: '{mount.Source}'", nameof(mount));
+        }
 
         string full = Path.GetFullPath(mount.Source).TrimEnd(Separator, Path.AltDirectorySeparatorChar);
         _root = full + Separator;
@@ -209,18 +223,30 @@ internal sealed class DirectoryDomain
         if (!Directory.Exists(full))
         {
             if ((Capabilities & DomainCapabilities.Write) == 0)
+            {
                 throw new DirectoryNotFoundException($"No directory '{full}' for the domain '{Name}'");
-            if (!_lazy) Directory.CreateDirectory(full);
+            }
+
+            if (!_lazy)
+            {
+                Directory.CreateDirectory(full);
+            }
         }
     }
 
     // The path of the machine; refuses a link on the way that leads out of the root
     private string Resolve(string path)
     {
-        if (path.Length == 0) return _root;
+        if (path.Length == 0)
+        {
+            return _root;
+        }
 
         string full = _root + (Separator == '/' ? path : path.Replace('/', Separator));
-        if (_followLinks) return full;
+        if (_followLinks)
+        {
+            return full;
+        }
 
         for (int index = _root.Length;; index++)
         {
@@ -229,14 +255,24 @@ internal sealed class DirectoryDomain
 
             var info = new FileInfo(current);
             int attributes = (int)info.Attributes;
-            if (attributes == -1) break; // Nothing there, nor below
-            if ((info.Attributes & FileAttributes.ReparsePoint) != 0 && info.LinkTarget is not null
-                                                                     && !IsInside(
-                                                                         info.ResolveLinkTarget(true)?.FullName))
+            if (attributes == -1)
+            {
+                break; // Nothing there, nor below
+            }
+
+            if ((info.Attributes & FileAttributes.ReparsePoint) != 0
+                && info.LinkTarget is not null
+                && !IsInside(
+                    info.ResolveLinkTarget(true)?.FullName))
+            {
                 throw new UnauthorizedAccessException(
                     $"'{PathOf(path)}' leads out of the domain '{Name}' through a link");
+            }
 
-            if (index < 0) break;
+            if (index < 0)
+            {
+                break;
+            }
         }
 
         return full;
@@ -252,12 +288,26 @@ internal sealed class DirectoryDomain
     // The path inside the domain of a path of the machine; null for what cannot be one
     private string? RelativeOf(string full)
     {
-        if (!(full + Separator).StartsWith(_root, PathComparison) || full.Length < _root.Length) return null;
-        if (full.EndsWith(TemporarySuffix, StringComparison.Ordinal)) return null;
+        if (!(full + Separator).StartsWith(_root, PathComparison) || full.Length < _root.Length)
+        {
+            return null;
+        }
+
+        if (full.EndsWith(TemporarySuffix, StringComparison.Ordinal))
+        {
+            return null;
+        }
 
         string relative = full.Substring(_root.Length);
-        if (Separator != '/') relative = relative.Replace(Separator, '/');
-        if (Separator == '/' && relative.Contains('\\')) return null;
+        if (Separator != '/')
+        {
+            relative = relative.Replace(Separator, '/');
+        }
+
+        if (Separator == '/' && relative.Contains('\\'))
+        {
+            return null;
+        }
 
         // A name the engine would not accept (possible on some file systems) is not a file of the domain
         return FileSystemNames.TryNormalizePath(relative, out string normalized) && normalized == relative
@@ -273,15 +323,29 @@ internal sealed class DirectoryDomain
     private Stream OpenFile(string path, FileOpenOptions options, bool asynchronous)
     {
         string full = Resolve(path);
-        if (Directory.Exists(full)) throw new UnauthorizedAccessException($"'{PathOf(path)}' is a directory");
+        if (Directory.Exists(full))
+        {
+            throw new UnauthorizedAccessException($"'{PathOf(path)}' is a directory");
+        }
 
         FileOptions fileOptions = asynchronous ? FileOptions.Asynchronous : FileOptions.None;
-        if ((options.Flags & FileOpenFlags.Sequential) != 0) fileOptions |= FileOptions.SequentialScan;
-        if ((options.Flags & FileOpenFlags.RandomAccess) != 0) fileOptions |= FileOptions.RandomAccess;
+        if ((options.Flags & FileOpenFlags.Sequential) != 0)
+        {
+            fileOptions |= FileOptions.SequentialScan;
+        }
+
+        if ((options.Flags & FileOpenFlags.RandomAccess) != 0)
+        {
+            fileOptions |= FileOptions.RandomAccess;
+        }
 
         if (!options.Writes)
         {
-            if (!File.Exists(full)) throw NotFound(path);
+            if (!File.Exists(full))
+            {
+                throw NotFound(path);
+            }
+
             return new FileStream(full, new FileStreamOptions
             {
                 Mode = options.Mode, Access = options.Access, Share = FileShare.ReadWrite | FileShare.Delete,
@@ -294,7 +358,10 @@ internal sealed class DirectoryDomain
         if ((options.Flags & FileOpenFlags.Atomic) != 0)
         {
             if (options.Mode == FileMode.CreateNew && File.Exists(full))
+            {
                 throw new IOException($"'{PathOf(path)}' exists already");
+            }
+
             return new AtomicFileStream(full, options.Mode == FileMode.Create, fileOptions);
         }
 
@@ -318,8 +385,7 @@ internal sealed class DirectoryDomain
 
         public ValueTask<int> ReadAsync(
             long offset, Memory<byte> buffer,
-            CancellationToken cancellationToken = default
-        )
+            CancellationToken cancellationToken = default)
         {
             return RandomAccess.ReadAsync(handle, buffer, offset, cancellationToken);
         }
@@ -364,7 +430,10 @@ internal sealed class DirectoryDomain
         }
 
         var directory = new DirectoryInfo(full);
-        if (!directory.Exists) return false;
+        if (!directory.Exists)
+        {
+            return false;
+        }
 
         entry = DirectoryEntryOf(path, directory.CreationTimeUtc, directory.LastWriteTimeUtc);
         return true;
@@ -374,7 +443,9 @@ internal sealed class DirectoryDomain
     {
         string full = Resolve(directory);
         if (!Directory.Exists(full))
+        {
             return _lazy && directory.Length == 0 ? [] : throw DirectoryNotFound(directory);
+        }
 
         var options = new EnumerationOptions
         {
@@ -401,9 +472,15 @@ internal sealed class DirectoryDomain
         {
             foreach (FileSystemInfo info in infos)
             {
-                if (RelativeOf(info.FullName) is not { } path) continue;
-                if (!_followLinks && info.LinkTarget is not null &&
-                    !IsInside(info.ResolveLinkTarget(true)?.FullName)) continue;
+                if (RelativeOf(info.FullName) is not { } path)
+                {
+                    continue;
+                }
+
+                if (!_followLinks && info.LinkTarget is not null && !IsInside(info.ResolveLinkTarget(true)?.FullName))
+                {
+                    continue;
+                }
 
                 yield return info is FileInfo file
                     ? EntryOf(path, file)
@@ -419,8 +496,7 @@ internal sealed class DirectoryDomain
 
     protected override ValueTask<Stream> OpenAsyncCore(
         string path, FileOpenOptions options,
-        CancellationToken cancellationToken
-    )
+        CancellationToken cancellationToken)
     {
         return new ValueTask<Stream>(OpenFile(path, options, true));
     }
@@ -428,7 +504,10 @@ internal sealed class DirectoryDomain
     protected override IRandomAccessFile OpenRandomAccessCore(string path)
     {
         string full = Resolve(path);
-        if (!File.Exists(full)) throw NotFound(path);
+        if (!File.Exists(full))
+        {
+            throw NotFound(path);
+        }
 
         SafeFileHandle handle = File.OpenHandle(full, FileMode.Open, FileAccess.Read,
             FileShare.ReadWrite | FileShare.Delete,
@@ -450,7 +529,10 @@ internal sealed class DirectoryDomain
             return true;
         }
 
-        if (!Directory.Exists(full)) return false;
+        if (!Directory.Exists(full))
+        {
+            return false;
+        }
 
         // A linked directory goes as a link: Directory.Delete does not walk into it
         Directory.Delete(full, recursive);
@@ -463,22 +545,41 @@ internal sealed class DirectoryDomain
         string to = Resolve(destination);
         Directory.CreateDirectory(Path.GetDirectoryName(to)!);
 
-        if (File.Exists(from)) File.Move(from, to, overwrite);
-        else if (Directory.Exists(from)) Directory.Move(from, to);
-        else throw NotFound(source);
+        if (File.Exists(from))
+        {
+            File.Move(from, to, overwrite);
+        }
+        else if (Directory.Exists(from))
+        {
+            Directory.Move(from, to);
+        }
+        else
+        {
+            throw NotFound(source);
+        }
     }
 
     protected override IDisposable WatchCore(string directory, bool recursive, Action<FileChange> handler)
     {
         string full = Resolve(directory);
-        if (_lazy && directory.Length == 0) Directory.CreateDirectory(full);
-        if (!Directory.Exists(full)) throw DirectoryNotFound(directory);
+        if (_lazy && directory.Length == 0)
+        {
+            Directory.CreateDirectory(full);
+        }
+
+        if (!Directory.Exists(full))
+        {
+            throw DirectoryNotFound(directory);
+        }
 
         var watcher = new FileSystemWatcher(full)
         {
             IncludeSubdirectories = recursive,
-            NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite |
-                           NotifyFilters.Size | NotifyFilters.CreationTime,
+            NotifyFilter = NotifyFilters.FileName
+                           | NotifyFilters.DirectoryName
+                           | NotifyFilters.LastWrite
+                           | NotifyFilters.Size
+                           | NotifyFilters.CreationTime,
             InternalBufferSize = 64 * 1024
         };
 
@@ -487,12 +588,18 @@ internal sealed class DirectoryDomain
         watcher.Changed += (_, e) =>
         {
             // A directory changes when what it holds changes: that is reported on its own
-            if (!Directory.Exists(e.FullPath)) Report(FileChangeKind.Changed, e.FullPath);
+            if (!Directory.Exists(e.FullPath))
+            {
+                Report(FileChangeKind.Changed, e.FullPath);
+            }
         };
         watcher.Renamed += (_, e) =>
         {
             string? path = RelativeOf(e.FullPath);
-            if (path is null) return;
+            if (path is null)
+            {
+                return;
+            }
 
             // The end of an atomic write: the file got new content
             if (e.OldFullPath.EndsWith(TemporarySuffix, StringComparison.Ordinal))
@@ -512,7 +619,10 @@ internal sealed class DirectoryDomain
 
         void Report(FileChangeKind kind, string fullPath)
         {
-            if (RelativeOf(fullPath) is { } path) handler(new FileChange(kind, PathOf(path)));
+            if (RelativeOf(fullPath) is { } path)
+            {
+                handler(new FileChange(kind, PathOf(path)));
+            }
         }
     }
 }

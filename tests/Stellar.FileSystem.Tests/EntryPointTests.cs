@@ -35,13 +35,18 @@ public sealed class EntryPointTests
             // Only if it is ours: a folder of somebody else is not empty
             string shared = Path.Combine(root, "Starlet");
             if (Directory.Exists(shared) && !Directory.EnumerateFileSystemEntries(shared).Any())
+            {
                 Directory.Delete(shared);
+            }
         }
     }
 
     private static void Delete(string path)
     {
-        if (Directory.Exists(path)) Directory.Delete(path, true);
+        if (Directory.Exists(path))
+        {
+            Directory.Delete(path, true);
+        }
     }
 
     private static FileSystemEntryPoint Make(string company, string project)
@@ -73,7 +78,7 @@ public sealed class EntryPointTests
         FileSystemEntryPoint entryPoint = Make(_company, _project);
         Run(entryPoint, _services).Should().Be(0);
 
-        var files = _services.Find<IFileSystem>()!;
+        IFileSystem files = _services.Find<IFileSystem>()!;
         files.Should().BeOfType<VirtualFileSystem>();
         files.Domains.Keys.Should().BeEquivalentTo("app", "user", "local", "locallow", "temp");
 
@@ -139,7 +144,7 @@ public sealed class EntryPointTests
         FileSystemEntryPoint entryPoint = Make(_company, _project);
         Run(entryPoint, _services);
 
-        var files = _services.Find<IFileSystem>()!;
+        IFileSystem files = _services.Find<IFileSystem>()!;
         files.Invoking(it => it.WriteAllText(FilePath.Parse("app://a.txt"), "text"))
             .Should().Throw<NotSupportedException>();
         File.Exists(Path.Combine(AppContext.BaseDirectory, "a.txt")).Should().BeFalse();

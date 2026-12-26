@@ -97,21 +97,35 @@ public abstract class DomainBase
 
     private void Require(DomainCapabilities capability, string what)
     {
-        if ((Capabilities & capability) != capability) throw Unsupported(what);
+        if ((Capabilities & capability) != capability)
+        {
+            throw Unsupported(what);
+        }
     }
 
     private void RequireFor(FileOpenOptions options)
     {
-        if (options.Writes) Require(DomainCapabilities.Write, "write");
-        else Require(DomainCapabilities.Read, "read");
+        if (options.Writes)
+        {
+            Require(DomainCapabilities.Write, "write");
+        }
+        else
+        {
+            Require(DomainCapabilities.Read, "read");
+        }
 
-        if ((options.Flags & FileOpenFlags.Atomic) == 0) return;
+        if ((options.Flags & FileOpenFlags.Atomic) == 0)
+        {
+            return;
+        }
 
         Require(DomainCapabilities.AtomicWrite, "replace files atomically");
         if (options.Mode is not (FileMode.Create or FileMode.CreateNew) || options.Access != FileAccess.Write)
+        {
             throw new ArgumentException(
                 "An atomic write creates the file anew: FileMode.Create or CreateNew, FileAccess.Write",
                 nameof(options));
+        }
     }
 
     /// <summary>Whether a file or a directory exists.</summary>
@@ -132,8 +146,7 @@ public abstract class DomainBase
     /// <summary>Opens a file without blocking; by default, <see cref="OpenCore"/>.</summary>
     protected virtual ValueTask<Stream> OpenAsyncCore(
         string path, FileOpenOptions options,
-        CancellationToken cancellationToken
-    )
+        CancellationToken cancellationToken)
     {
         return new ValueTask<Stream>(OpenCore(path, options));
     }
@@ -193,7 +206,10 @@ public abstract class DomainBase
     {
         if (options is null
             || !options.TryGetValue(key, out string? text))
+        {
             return fallback;
+        }
+
         return bool.TryParse(text, out bool value)
             ? value
             : throw new ArgumentException($"The setting '{key}' is '{text}': expected true or false");
@@ -215,8 +231,7 @@ public abstract class DomainBase
     protected FileEntry FileEntryOf(
         string path, long length,
         DateTime? creationTimeUtc, DateTime? lastWriteTimeUtc,
-        long revision
-    )
+        long revision)
     {
         FilePath full = PathOf(path);
         return new FileEntry(full, FileEntryKind.File, length,
@@ -229,8 +244,7 @@ public abstract class DomainBase
     /// </summary>
     protected FileEntry DirectoryEntryOf(
         string path,
-        DateTime? creationTimeUtc = null, DateTime? lastWriteTimeUtc = null
-    )
+        DateTime? creationTimeUtc = null, DateTime? lastWriteTimeUtc = null)
     {
         FilePath full = PathOf(path);
         return new FileEntry(full, FileEntryKind.Directory, 0,
@@ -272,8 +286,7 @@ public abstract class DomainBase
     /// <inheritdoc/>
     public ValueTask<Stream> OpenAsync(
         string path, FileOpenOptions options,
-        CancellationToken cancellationToken = default
-    )
+        CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         ThrowIfDisposed();
@@ -312,7 +325,11 @@ public abstract class DomainBase
         ThrowIfDisposed();
         Require(DomainCapabilities.Write, "delete");
         string normalized = FileSystemNames.NormalizePath(path);
-        if (normalized.Length == 0) throw new IOException($"The root of the domain '{Name}' cannot be deleted");
+        if (normalized.Length == 0)
+        {
+            throw new IOException($"The root of the domain '{Name}' cannot be deleted");
+        }
+
         return DeleteCore(normalized, recursive);
     }
 
@@ -324,10 +341,20 @@ public abstract class DomainBase
         string from = FileSystemNames.NormalizePath(source, nameof(source));
         string to = FileSystemNames.NormalizePath(destination, nameof(destination));
         if (from.Length == 0 || to.Length == 0)
+        {
             throw new IOException($"The root of the domain '{Name}' cannot be moved");
-        if (from == to) return;
+        }
+
+        if (from == to)
+        {
+            return;
+        }
+
         if (to.StartsWith(from + "/", StringComparison.Ordinal))
+        {
             throw new IOException($"'{PathOf(from)}' cannot move into itself");
+        }
+
         MoveCore(from, to, overwrite);
     }
 
@@ -343,7 +370,11 @@ public abstract class DomainBase
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
         DisposeCore();
         GC.SuppressFinalize(this);
     }

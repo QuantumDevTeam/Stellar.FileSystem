@@ -9,7 +9,11 @@ public class FileSystemTests
     private static VirtualFileSystem WithMemory(params string[] names)
     {
         var fileSystem = VirtualFileSystem.CreateDefault();
-        foreach (string name in names) fileSystem.Mount(new DomainMount(name, DomainScheme.Memory, string.Empty));
+        foreach (string name in names)
+        {
+            fileSystem.Mount(new DomainMount(name, DomainScheme.Memory, string.Empty));
+        }
+
         return fileSystem;
     }
 
@@ -77,7 +81,7 @@ public class FileSystemTests
     public void Memory_WritesWhenTheStreamCloses()
     {
         using VirtualFileSystem fileSystem = WithMemory("mem");
-        FilePath path = FilePath.Parse("mem://levels/1.json");
+        var path = FilePath.Parse("mem://levels/1.json");
 
         using (Stream stream = fileSystem.Open(path, FileOpenOptions.Write))
         {
@@ -97,7 +101,7 @@ public class FileSystemTests
     public void Memory_GivesBytesThatNeverChange()
     {
         using VirtualFileSystem fileSystem = WithMemory("mem");
-        FilePath path = FilePath.Parse("mem://data.bin");
+        var path = FilePath.Parse("mem://data.bin");
         fileSystem.WriteAllBytes(path, [1, 2, 3]);
 
         fileSystem.TryGetMemory(path, out ReadOnlyMemory<byte> before).Should().BeTrue();
@@ -113,7 +117,7 @@ public class FileSystemTests
     public void Memory_ModesAsOnADisk()
     {
         using VirtualFileSystem fileSystem = WithMemory("mem");
-        FilePath path = FilePath.Parse("mem://log.txt");
+        var path = FilePath.Parse("mem://log.txt");
 
         fileSystem.Invoking(fs => fs.OpenRead(path)).Should().Throw<FileNotFoundException>();
         fileSystem.WriteAllText(path, "a");
@@ -178,7 +182,7 @@ public class FileSystemTests
     public void RandomAccess_ReadsAtOffsets()
     {
         using VirtualFileSystem fileSystem = WithMemory("mem");
-        FilePath path = FilePath.Parse("mem://pack.bin");
+        var path = FilePath.Parse("mem://pack.bin");
         fileSystem.WriteAllBytes(path, [0, 1, 2, 3, 4, 5]);
 
         using IRandomAccessFile file = fileSystem.OpenRandomAccess(path);
@@ -209,7 +213,7 @@ public class FileSystemTests
         using var fileSystem = VirtualFileSystem.CreateDefault();
         fileSystem.Mount(new DomainMount("self", DomainScheme.Assembly,
             typeof(FileSystemTests).Assembly.GetName().Name!));
-        FilePath path = FilePath.Parse("self://data/hello.txt");
+        var path = FilePath.Parse("self://data/hello.txt");
 
         fileSystem.ReadAllText(path).Should().Be("Hello from the assembly");
         fileSystem.TryGetMemory(path, out ReadOnlyMemory<byte> memory).Should().BeTrue();

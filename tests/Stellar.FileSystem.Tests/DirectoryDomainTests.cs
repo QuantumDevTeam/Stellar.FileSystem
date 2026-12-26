@@ -20,7 +20,10 @@ public sealed class DirectoryDomainTests
     {
         _fileSystem.Dispose();
         // Directory.Delete removes links as links, never what they lead to
-        if (Directory.Exists(_root)) Directory.Delete(_root, true);
+        if (Directory.Exists(_root))
+        {
+            Directory.Delete(_root, true);
+        }
     }
 
     [Fact]
@@ -46,7 +49,7 @@ public sealed class DirectoryDomainTests
     [Fact]
     public void Files_GoUnderTheRoot()
     {
-        FilePath path = FilePath.Parse("disk://saves/slot1/game.json");
+        var path = FilePath.Parse("disk://saves/slot1/game.json");
         _fileSystem.WriteAllText(path, "{\"level\":1}");
 
         File.ReadAllText(Path.Combine(_root, "saves", "slot1", "game.json")).Should().Be("{\"level\":1}");
@@ -61,7 +64,7 @@ public sealed class DirectoryDomainTests
     [Fact]
     public void AtomicWrite_ShowsNoTemporaryFile()
     {
-        FilePath path = FilePath.Parse("disk://settings.ini");
+        var path = FilePath.Parse("disk://settings.ini");
         _fileSystem.WriteAllText(path, "old");
 
         using (Stream stream = _fileSystem.Open(path, FileOpenOptions.Replace))
@@ -92,7 +95,7 @@ public sealed class DirectoryDomainTests
     [Fact]
     public void RandomAccess_ReadsTheDisk()
     {
-        FilePath path = FilePath.Parse("disk://pack.bin");
+        var path = FilePath.Parse("disk://pack.bin");
         _fileSystem.WriteAllBytes(path, [10, 11, 12, 13]);
 
         using IRandomAccessFile file = _fileSystem.OpenRandomAccess(path);
@@ -120,7 +123,7 @@ public sealed class DirectoryDomainTests
                 return;
             } // No right to make links here
 
-            FilePath path = FilePath.Parse("disk://escape/secret.txt");
+            var path = FilePath.Parse("disk://escape/secret.txt");
             _fileSystem.Exists(path).Should().BeFalse();
             _fileSystem.Invoking(fs => fs.ReadAllText(path)).Should().Throw<UnauthorizedAccessException>();
             _fileSystem.Enumerate(FilePath.Root("disk"), recursive: true).Should().BeEmpty();
@@ -144,7 +147,10 @@ public sealed class DirectoryDomainTests
                        changes.Add(change);
                    }
 
-                   if (change.Path.Value == "watched.txt") created.TrySetResult();
+                   if (change.Path.Value == "watched.txt")
+                   {
+                       created.TrySetResult();
+                   }
                }))
         {
             _fileSystem.WriteAllText(FilePath.Parse("disk://watched.txt"), "1");

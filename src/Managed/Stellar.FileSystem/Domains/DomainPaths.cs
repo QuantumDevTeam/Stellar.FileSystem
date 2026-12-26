@@ -38,7 +38,9 @@ public static class DomainPaths
     public static IEnumerable<string> AncestorsOf(string path)
     {
         for (int slash = path.LastIndexOf('/'); slash > 0; slash = path.LastIndexOf('/', slash - 1))
+        {
             yield return path.Substring(0, slash);
+        }
     }
 
     /// <summary>
@@ -46,14 +48,26 @@ public static class DomainPaths
     /// </summary>
     public static bool IsIn(string path, string directory, bool recursive)
     {
-        if (path.Length == 0 || path == directory) return false;
+        if (path.Length == 0 || path == directory)
+        {
+            return false;
+        }
 
         int start;
-        if (directory.Length == 0) start = 0;
-        else if (path.Length > directory.Length && path[directory.Length] == '/' &&
-                 path.StartsWith(directory, StringComparison.Ordinal))
+        if (directory.Length == 0)
+        {
+            start = 0;
+        }
+        else if (path.Length > directory.Length
+                 && path[directory.Length] == '/'
+                 && path.StartsWith(directory, StringComparison.Ordinal))
+        {
             start = directory.Length + 1;
-        else return false;
+        }
+        else
+        {
+            return false;
+        }
 
         return recursive || path.IndexOf('/', start) < 0;
     }

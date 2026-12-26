@@ -78,7 +78,10 @@ public static class SystemFolders
     // The folders .NET has no name for. The user may have moved them, so Windows is asked
     private static string GetKnown(Guid id, string fallback)
     {
-        if (!OperatingSystem.IsWindows()) return fallback;
+        if (!OperatingSystem.IsWindows())
+        {
+            return fallback;
+        }
 
         const uint doNotVerify = 0x4000;
         int result = SHGetKnownFolderPath(in id, doNotVerify, IntPtr.Zero, out IntPtr text);

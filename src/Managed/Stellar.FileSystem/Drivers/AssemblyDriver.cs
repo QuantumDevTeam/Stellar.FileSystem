@@ -46,11 +46,17 @@ internal sealed class AssemblyDomain
     private static Assembly Load(string source)
     {
         if (string.IsNullOrWhiteSpace(source))
+        {
             throw new ArgumentException("The source of an asm domain is the name of an assembly");
+        }
 
         foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+        {
             if (string.Equals(assembly.GetName().Name, source, StringComparison.OrdinalIgnoreCase))
+            {
                 return assembly;
+            }
+        }
 
         return Assembly.Load(new AssemblyName(source));
     }
@@ -71,15 +77,29 @@ internal sealed class AssemblyDomain
             string logical = name;
             if (prefix is not null)
             {
-                if (!name.StartsWith(prefix, StringComparison.Ordinal)) continue;
+                if (!name.StartsWith(prefix, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
                 logical = name.Substring(prefix.Length);
             }
 
             // A resource whose name cannot be a path is not a file of the domain
-            if (!FileSystemNames.TryNormalizePath(logical, out string path) || path.Length == 0) continue;
-            if (!_resources.TryAdd(path, name)) continue;
+            if (!FileSystemNames.TryNormalizePath(logical, out string path) || path.Length == 0)
+            {
+                continue;
+            }
+
+            if (!_resources.TryAdd(path, name))
+            {
+                continue;
+            }
+
             foreach (string ancestor in DomainPaths.AncestorsOf(path))
+            {
                 _directories.Add(ancestor);
+            }
         }
 
         // The same build of the assembly, the same bytes
@@ -89,7 +109,11 @@ internal sealed class AssemblyDomain
 
     private Stream OpenResource(string path)
     {
-        if (!_resources.TryGetValue(path, out string? name)) throw NotFound(path);
+        if (!_resources.TryGetValue(path, out string? name))
+        {
+            throw NotFound(path);
+        }
+
         return _assembly.GetManifestResourceStream(name) ?? throw NotFound(path);
     }
 
@@ -144,16 +168,26 @@ internal sealed class AssemblyDomain
     protected override IEnumerable<FileEntry> EnumerateCore(string directory, string pattern, bool recursive)
     {
         if (!_directories.Contains(directory))
+        {
             throw DirectoryNotFound(directory);
+        }
 
         List<FileEntry> entries = [];
         foreach (string path in _directories)
+        {
             if (DomainPaths.IsIn(path, directory, recursive) && DomainPaths.Matches(pattern, DomainPaths.NameOf(path)))
+            {
                 entries.Add(DirectoryEntryOf(path, _lastWriteTimeUtc, _lastWriteTimeUtc));
+            }
+        }
 
         foreach (string path in _resources.Keys)
+        {
             if (DomainPaths.IsIn(path, directory, recursive) && DomainPaths.Matches(pattern, DomainPaths.NameOf(path)))
+            {
                 entries.Add(FileEntryOf(path, LengthOf(path), _lastWriteTimeUtc, _lastWriteTimeUtc, _revision));
+            }
+        }
 
         entries.Sort((left, right) => left.Path.CompareTo(right.Path));
         return entries;
@@ -162,17 +196,30 @@ internal sealed class AssemblyDomain
     protected override Stream OpenCore(string path, FileOpenOptions options)
     {
         if (options.Mode is not (FileMode.Open or FileMode.OpenOrCreate))
+        {
             throw Unsupported($"open with {options.Mode}");
+        }
+
         return OpenResource(path);
     }
 
     protected override bool TryGetMemoryCore(string path, out ReadOnlyMemory<byte> data)
     {
-        if (_memory.TryGetValue(path, out data)) return true;
-        if (!_resources.ContainsKey(path)) return false;
+        if (_memory.TryGetValue(path, out data))
+        {
+            return true;
+        }
+
+        if (!_resources.ContainsKey(path))
+        {
+            return false;
+        }
 
         using Stream stream = OpenResource(path);
-        if (stream is not UnmanagedMemoryStream unmanaged) return false;
+        if (stream is not UnmanagedMemoryStream unmanaged)
+        {
+            return false;
+        }
 
         // The resource lies in the image of the assembly, which lives as long as the domain holds it
         unsafe
@@ -187,7 +234,9 @@ internal sealed class AssemblyDomain
     protected override IRandomAccessFile OpenRandomAccessCore(string path)
     {
         if (TryGetMemoryCore(path, out ReadOnlyMemory<byte> data))
+        {
             return new MemoryRandomAccessFile(PathOf(path), data);
+        }
 
         // A dynamic assembly: its resources are streams only
         using Stream stream = OpenResource(path);

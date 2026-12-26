@@ -27,18 +27,28 @@ public static class EngineMounts
         bool asked = folder is not null;
         string full = Path.GetFullPath(folder ?? byDefault, SystemFolders.App);
 
-        if (asked || Directory.Exists(full)) mounts.Add(ReadOnly(root, full));
+        if (asked || Directory.Exists(full))
+        {
+            mounts.Add(ReadOnly(root, full));
+        }
     }
 
     // One folder, never a path: "..", "a/b" and "C:" must not lead anywhere else
     private static string FolderName(string? name)
     {
-        if (string.IsNullOrWhiteSpace(name)) return string.Empty;
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return string.Empty;
+        }
 
         char[] characters = name.ToCharArray();
         for (int i = 0; i < characters.Length; i++)
+        {
             if (characters[i] < ' ' || "\\/:*?\"<>|".Contains(characters[i]))
+            {
                 characters[i] = '_';
+            }
+        }
 
         return new string(characters).Trim(' ', '.');
     }
@@ -76,10 +86,17 @@ public static class EngineMounts
 
         // Without a name all applications would share one folder, or get the whole folder of the user
         string project = FolderName(configuration.ProjectName);
-        if (project.Length == 0) return mounts;
+        if (project.Length == 0)
+        {
+            return mounts;
+        }
 
         string company = FolderName(configuration.CompanyName);
-        if (company.Length == 0 || company == "Unknown") company = DefaultCompany;
+        if (company.Length == 0 || company == "Unknown")
+        {
+            company = DefaultCompany;
+        }
+
         string own = Path.Combine(company, project);
 
         mounts.Add(Lazy(Folders.AppData.Roaming, Path.Combine(SystemFolders.AppData.Roaming, own)));
