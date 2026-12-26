@@ -1,0 +1,235 @@
+# The code style of Starlet. The source is StellarEngine-Core; the other repositories carry the same file.
+# csharp_*, dotnet_* are read by any editor, cpp_* by Visual Studio and VS Code, resharper_* by Rider and ReSharper.
+# There is no .clang-format on purpose: it breaks C++/CLI, and an editor that finds one ignores the cpp_* keys.
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{json,yml,yaml}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{cs,h,hpp,cpp}]
+max_line_length = 120
+
+[*.cs]
+# ---- namespaces and usings: System first, a blank line between the root namespaces ----
+csharp_style_namespace_declarations = file_scoped:suggestion
+csharp_using_directive_placement = outside_namespace:suggestion
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = true
+resharper_csharp_blank_lines_between_using_groups = 1
+resharper_csharp_blank_lines_inside_namespace = 1
+
+# ---- var: only where the right side shows the type, never for int, string and the like ----
+csharp_style_var_for_built_in_types = false:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_var_elsewhere = false:suggestion
+resharper_csharp_for_built_in_types = use_explicit_type
+resharper_csharp_for_simple_types = use_var_when_evident
+resharper_csharp_for_other_types = use_var_when_evident
+
+# ---- members ----
+dotnet_style_qualification_for_field = false:suggestion
+dotnet_style_qualification_for_property = false:suggestion
+dotnet_style_qualification_for_method = false:suggestion
+dotnet_style_qualification_for_event = false:suggestion
+dotnet_style_predefined_type_for_locals_parameters_members = true:suggestion
+dotnet_style_predefined_type_for_member_access = true:suggestion
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:suggestion
+csharp_style_prefer_primary_constructors = true:suggestion
+
+# A method may have a block or an arrow, whichever reads better; a property that only returns takes the arrow
+csharp_style_expression_bodied_methods = true:none
+csharp_style_expression_bodied_operators = true:none
+csharp_style_expression_bodied_local_functions = true:none
+csharp_style_expression_bodied_constructors = false:none
+csharp_style_expression_bodied_properties = true:suggestion
+csharp_style_expression_bodied_indexers = true:suggestion
+csharp_style_expression_bodied_accessors = true:suggestion
+
+# ---- expressions ----
+dotnet_style_prefer_is_null_check_over_reference_equality_method = true:suggestion
+dotnet_style_coalesce_expression = true:suggestion
+dotnet_style_null_propagation = true:suggestion
+csharp_style_pattern_matching_over_is_with_cast_check = true:suggestion
+csharp_style_pattern_matching_over_as_with_null_check = true:suggestion
+
+# ---- braces: always on their own line; a single statement may do without them ----
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_prefer_braces = true:none
+csharp_preserve_single_line_statements = true
+csharp_preserve_single_line_blocks = true
+resharper_csharp_keep_existing_embedded_arrangement = true
+
+# ---- indents and spaces ----
+csharp_indent_case_contents = true
+csharp_indent_switch_labels = true
+csharp_space_after_cast = false
+csharp_space_after_keywords_in_control_flow_statements = true
+
+# ---- wrapping ----
+# && || and ? : start the next line, they never end the previous one
+dotnet_style_operator_placement_when_wrapping = beginning_of_line
+resharper_csharp_wrap_before_binary_opsign = true
+resharper_csharp_wrap_before_binary_pattern_op = true
+resharper_csharp_wrap_before_ternary_opsigns = true
+resharper_csharp_align_multiline_binary_expressions_chain = true
+# A condition that does not fit is broken before every && and ||, not in the middle
+resharper_csharp_wrap_chained_binary_expressions = chop_if_long
+
+# Wrapped parameters start on a new line; ")" stays after the last one
+resharper_csharp_keep_existing_declaration_parens_arrangement = false
+resharper_csharp_keep_existing_primary_constructor_declaration_parens_arrangement = false
+resharper_csharp_wrap_parameters_style = wrap_if_long
+resharper_csharp_wrap_primary_constructor_parameters_style = wrap_if_long
+resharper_csharp_wrap_after_declaration_lpar = true
+resharper_csharp_wrap_before_declaration_rpar = false
+resharper_csharp_wrap_after_primary_constructor_declaration_lpar = true
+resharper_csharp_wrap_before_primary_constructor_declaration_lpar = false
+resharper_csharp_wrap_before_primary_constructor_declaration_rpar = false
+
+# An attribute of a record parameter ([property: JsonPropertyName("x")] int X) is on the line of the parameter,
+# only an attribute longer than 80 goes above it
+resharper_csharp_keep_existing_attribute_arrangement = false
+resharper_csharp_place_record_field_attribute_on_same_line = always
+resharper_csharp_max_attribute_length_for_same_line = 80
+
+# The base type and every "where" stand on lines of their own. Rider wraps a long base and keeps a wrapped one, but it
+# does not move a short one: that is for the author
+resharper_csharp_wrap_before_extends_colon = true
+resharper_csharp_wrap_extends_list_style = wrap_if_long
+resharper_csharp_wrap_before_first_type_parameter_constraint = true
+resharper_csharp_wrap_multiple_type_parameter_constraints_style = chop_always
+
+# ---- names ----
+# Order matters: the first rule that fits wins
+dotnet_naming_rule.constants.symbols = constants
+dotnet_naming_rule.constants.style = pascal
+dotnet_naming_rule.constants.severity = suggestion
+dotnet_naming_symbols.constants.applicable_kinds = field
+dotnet_naming_symbols.constants.applicable_accessibilities = *
+dotnet_naming_symbols.constants.required_modifiers = const
+
+dotnet_naming_rule.static_readonly.symbols = static_readonly
+dotnet_naming_rule.static_readonly.style = pascal
+dotnet_naming_rule.static_readonly.severity = suggestion
+dotnet_naming_symbols.static_readonly.applicable_kinds = field
+dotnet_naming_symbols.static_readonly.applicable_accessibilities = *
+dotnet_naming_symbols.static_readonly.required_modifiers = static, readonly
+
+dotnet_naming_rule.private_fields.symbols = private_fields
+dotnet_naming_rule.private_fields.style = underscore
+dotnet_naming_rule.private_fields.severity = suggestion
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+
+dotnet_naming_rule.interfaces.symbols = interfaces
+dotnet_naming_rule.interfaces.style = interface
+dotnet_naming_rule.interfaces.severity = suggestion
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_symbols.interfaces.applicable_accessibilities = *
+
+dotnet_naming_rule.members.symbols = members
+dotnet_naming_rule.members.style = pascal
+dotnet_naming_rule.members.severity = suggestion
+dotnet_naming_symbols.members.applicable_kinds = class, struct, enum, delegate, property, method, event
+dotnet_naming_symbols.members.applicable_accessibilities = *
+
+dotnet_naming_style.pascal.capitalization = pascal_case
+dotnet_naming_style.underscore.capitalization = camel_case
+dotnet_naming_style.underscore.required_prefix = _
+dotnet_naming_style.interface.capitalization = pascal_case
+dotnet_naming_style.interface.required_prefix = I
+
+[*.{h,hpp,cpp}]
+# ---- indents: the content of a namespace is indented, "public:" and "case" stand at the brace ----
+cpp_indent_braces = false
+cpp_indent_namespace_contents = true
+cpp_indent_access_specifiers = false
+cpp_indent_case_labels = false
+cpp_indent_case_contents = true
+cpp_indent_case_contents_when_block = false
+cpp_indent_preprocessor = leftmost_column
+cpp_indent_multi_line_relative_to = innermost_parenthesis
+cpp_indent_preserve_within_parentheses = true
+resharper_cpp_namespace_indentation = all
+resharper_cpp_linkage_specification_indentation = all
+resharper_cpp_indent_access_specifiers_from_class = false
+resharper_cpp_indent_class_members_from_access_specifiers = true
+resharper_cpp_indent_switch_labels = false
+resharper_cpp_indent_preprocessor_directives = none
+resharper_cpp_continuous_line_indent = double
+
+# ---- braces: always on their own line, an empty body is {} on the same one ----
+cpp_new_line_before_open_brace_namespace = new_line
+cpp_new_line_before_open_brace_type = new_line
+cpp_new_line_before_open_brace_function = new_line
+cpp_new_line_before_open_brace_block = new_line
+cpp_new_line_before_open_brace_lambda = ignore
+cpp_new_line_close_brace_same_line_empty_type = true
+cpp_new_line_close_brace_same_line_empty_function = true
+cpp_new_line_before_catch = true
+cpp_new_line_before_else = true
+cpp_new_line_before_while_in_do_while = false
+cpp_wrap_preserve_blocks = one_liners
+resharper_cpp_brace_style = next_line
+resharper_cpp_empty_block_style = together_same_line
+resharper_cpp_simple_block_style = do_not_change
+resharper_cpp_simple_embedded_statement_style = do_not_change
+resharper_cpp_simple_case_statement_style = do_not_change
+resharper_cpp_new_line_before_else = true
+resharper_cpp_new_line_before_catch = true
+resharper_cpp_new_line_before_while = false
+
+# ---- spaces: "T* x", "T& x", "template <", "{x}" ----
+cpp_space_pointer_reference_alignment = left
+cpp_space_after_keywords_in_control_flow_statements = true
+cpp_space_after_cast_close_parenthesis = false
+cpp_space_within_initializer_list_braces = false
+resharper_cpp_space_before_ptr_in_data_member = false
+resharper_cpp_space_after_ptr_in_data_member = true
+resharper_cpp_space_before_ptr_in_data_members = false
+resharper_cpp_space_after_ptr_in_data_members = true
+resharper_cpp_space_before_ptr_in_method = false
+resharper_cpp_space_after_ptr_in_method = true
+resharper_cpp_space_before_ref_in_data_member = false
+resharper_cpp_space_after_ref_in_data_member = true
+resharper_cpp_space_before_ref_in_data_members = false
+resharper_cpp_space_after_ref_in_data_members = true
+resharper_cpp_space_before_ref_in_method = false
+resharper_cpp_space_after_ref_in_method = true
+resharper_cpp_space_before_template_params = true
+resharper_cpp_space_after_cast = false
+resharper_cpp_space_within_initializer_braces = false
+resharper_cpp_disable_space_changes_before_trailing_comment = true
+
+# ---- wrapping: the author breaks the lines, the formatter keeps them ----
+resharper_cpp_keep_user_linebreaks = true
+resharper_cpp_wrap_before_ternary_opsigns = true
+resharper_cpp_wrap_braced_init_list_style = chop_if_long
+resharper_cpp_function_declaration_return_type_style = on_single_line
+resharper_cpp_toplevel_function_declaration_return_type_style = on_single_line
+resharper_cpp_break_template_declaration = do_not_change
+resharper_cpp_member_initializer_list_style = line_break
+resharper_cpp_line_break_after_colon_in_member_initializer_lists = on_single_line
+resharper_cpp_line_break_after_comma_in_member_initializer_lists = true
+
+# ---- columns: values of enums, comments at the end of lines, ? : and conditions ----
+resharper_cpp_int_align_enum_initializers = true
+resharper_cpp_int_align_comments = true
+resharper_cpp_int_align_fix_in_adjacent = false
+resharper_cpp_align_ternary = align_all
+resharper_cpp_align_multiline_binary_expressions_chain = true
+resharper_cpp_align_multiline_expression_braces = true
+resharper_cpp_outdent_commas = true
