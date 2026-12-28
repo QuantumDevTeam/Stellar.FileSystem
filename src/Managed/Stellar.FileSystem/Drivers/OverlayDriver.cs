@@ -52,31 +52,47 @@ internal sealed class OverlayDomain
     public OverlayDomain(DomainMount mount, IFileSystem fileSystem)
         : base(mount, fileSystem, CapabilitiesOf(mount))
     {
-        _layers = (mount.Source ?? string.Empty)
+        _layers =
+        [
+            .. (mount.Source ?? string.Empty)
             .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             .Select(layer => FileSystemNames.NormalizeName(layer, nameof(mount)))
             .Distinct(StringComparer.Ordinal)
-            .ToArray();
+        ];
 
         if (_layers.Length == 0)
-            throw new ArgumentException($"The overlay '{Name}' names no layers: " +
-                                        $"expected a source such as mods,base", nameof(mount));
-        if (_layers.Contains(Name))
-            throw new ArgumentException($"The overlay '{Name}' cannot be a layer of itself", nameof(mount));
+        {
+            throw new ArgumentException(
+                $"The overlay '{Name}' names no layers: " + $"expected a source such as mods,base", nameof(mount));
+        }
 
-        if (!Options.TryGetValue("write", out string? write)) return;
+        if (_layers.Contains(Name))
+        {
+            throw new ArgumentException($"The overlay '{Name}' cannot be a layer of itself", nameof(mount));
+        }
+
+        if (!Options.TryGetValue("write", out string? write))
+        {
+            return;
+        }
 
         _writeLayer = FileSystemNames.NormalizeName(write, nameof(mount));
         if (!_layers.Contains(_writeLayer))
-            throw new ArgumentException($"The write layer '{write}' " +
-                                        $"is not a layer of the overlay '{Name}'", nameof(mount));
+        {
+            throw new ArgumentException($"The write layer '{write}' " + $"is not a layer of the overlay '{Name}'",
+                nameof(mount));
+        }
     }
 
     private IEnumerable<IDomain> Layers()
     {
         foreach (string name in _layers)
+        {
             if (FileSystem.Domains.TryGet(name, out IDomain? layer))
+            {
                 yield return layer;
+            }
+        }
     }
 
     private IDomain WriteLayer()
@@ -93,12 +109,18 @@ internal sealed class OverlayDomain
         IDomain? lower = Layers().FirstOrDefault(l => !ReferenceEquals(l, layer) && l.Exists(path));
         if (lower is null)
         {
-            if (optional) return;
+            if (optional)
+            {
+                return;
+            }
+
             throw NotFound(path);
         }
 
         if (lower.TryGetEntry(path, out FileEntry entry) && entry.IsDirectory)
+        {
             throw Unsupported("change a directory of a lower layer");
+        }
 
         bool atomic = (layer.Capabilities & DomainCapabilities.AtomicWrite) != 0;
         using Stream source = lower.Open(path, FileOpenOptions.Read);
@@ -110,7 +132,10 @@ internal sealed class OverlayDomain
     {
         IDomain layer = WriteLayer();
         if (options.Mode is FileMode.Open or FileMode.OpenOrCreate or FileMode.Append && !layer.Exists(path))
+        {
             CopyUpOnce(path, layer, true);
+        }
+
         return layer;
     }
 
@@ -119,7 +144,10 @@ internal sealed class OverlayDomain
         _copying.Wait();
         try
         {
-            if (!layer.Exists(path)) CopyUp(path, layer, optional);
+            if (!layer.Exists(path))
+            {
+                CopyUp(path, layer, optional);
+            }
         }
         finally
         {
@@ -129,12 +157,13 @@ internal sealed class OverlayDomain
 
     private async ValueTask<Stream> OpenForWriteAsync(
         string path, FileOpenOptions options,
-        CancellationToken cancellationToken
-    )
+        CancellationToken cancellationToken)
     {
         IDomain layer = WriteLayer();
         if (options.Mode is FileMode.Open or FileMode.OpenOrCreate or FileMode.Append && !layer.Exists(path))
+        {
             await Task.Run(() => CopyUpOnce(path, layer, true), cancellationToken).ConfigureAwait(false);
+        }
 
         return await layer.OpenAsync(path, options, cancellationToken).ConfigureAwait(false);
     }
@@ -149,7 +178,10 @@ internal sealed class OverlayDomain
     {
         public void Dispose()
         {
-            foreach (IDisposable watch in watches) watch.Dispose();
+            foreach (IDisposable watch in watches)
+            {
+                watch.Dispose();
+            }
         }
     }
 
@@ -167,8 +199,7 @@ internal sealed class OverlayDomain
 
         public ValueTask<int> ReadAsync(
             long offset, Memory<byte> buffer,
-            CancellationToken cancellationToken = default
-        )
+            CancellationToken cancellationToken = default)
         {
             return file.ReadAsync(offset, buffer, cancellationToken);
         }
@@ -188,7 +219,11 @@ internal sealed class OverlayDomain
     {
         foreach (IDomain layer in Layers())
         {
-            if (!layer.TryGetEntry(path, out entry)) continue;
+            if (!layer.TryGetEntry(path, out entry))
+            {
+                continue;
+            }
+
             entry = entry with { Path = entry.Path.WithDomain(Name) };
             return true;
         }
@@ -199,11 +234,15 @@ internal sealed class OverlayDomain
 
     protected override IEnumerable<FileEntry> EnumerateCore(string directory, string pattern, bool recursive)
     {
-        IDomain[] layers = Layers()
-            .Where(layer => layer.TryGetEntry(directory, out FileEntry entry) && entry.IsDirectory)
-            .ToArray();
+        IDomain[] layers =
+        [
+            .. Layers()
+                .Where(layer => layer.TryGetEntry(directory, out FileEntry entry) && entry.IsDirectory)
+        ];
         if (layers.Length == 0)
+        {
             throw DirectoryNotFound(directory);
+        }
 
         return Merge();
 
@@ -212,8 +251,12 @@ internal sealed class OverlayDomain
             HashSet<string> seen = new(StringComparer.Ordinal);
             foreach (IDomain layer in layers)
             foreach (FileEntry entry in layer.Enumerate(directory, pattern, recursive))
+            {
                 if (seen.Add(entry.Path.Value))
+                {
                     yield return entry with { Path = entry.Path.WithDomain(Name) };
+                }
+            }
         }
     }
 
@@ -226,8 +269,7 @@ internal sealed class OverlayDomain
 
     protected override ValueTask<Stream> OpenAsyncCore(
         string path, FileOpenOptions options,
-        CancellationToken cancellationToken
-    )
+        CancellationToken cancellationToken)
     {
         return options.Writes
             ? OpenForWriteAsync(path, options, cancellationToken)
@@ -259,17 +301,28 @@ internal sealed class OverlayDomain
     protected override void MoveCore(string source, string destination, bool overwrite)
     {
         IDomain layer = WriteLayer();
-        if (!layer.Exists(source)) CopyUpOnce(source, layer);
+        if (!layer.Exists(source))
+        {
+            CopyUpOnce(source, layer);
+        }
+
         layer.Move(source, destination, overwrite);
     }
 
     protected override IDisposable WatchCore(string directory, bool recursive, Action<FileChange> handler)
     {
-        List<IDisposable> watches = new();
+        List<IDisposable> watches = [];
         foreach (IDomain layer in Layers())
         {
-            if ((layer.Capabilities & DomainCapabilities.Watch) == 0) continue;
-            if (!layer.TryGetEntry(directory, out FileEntry entry) || !entry.IsDirectory) continue;
+            if ((layer.Capabilities & DomainCapabilities.Watch) == 0)
+            {
+                continue;
+            }
+
+            if (!layer.TryGetEntry(directory, out FileEntry entry) || !entry.IsDirectory)
+            {
+                continue;
+            }
 
             watches.Add(layer.Watch(directory, recursive, change => handler(change with
             {

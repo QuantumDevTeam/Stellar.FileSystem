@@ -56,13 +56,27 @@ public sealed class MemoryDomain
     // Under the lock. A file where a directory must be is an error, as on a disk
     private bool AddDirectories(string path)
     {
-        if (path.Length == 0 || _directories.Contains(path)) return false;
-        if (_files.ContainsKey(path)) throw new IOException($"'{PathOf(path)}' is a file");
+        if (path.Length == 0 || _directories.Contains(path))
+        {
+            return false;
+        }
+
+        if (_files.ContainsKey(path))
+        {
+            throw new IOException($"'{PathOf(path)}' is a file");
+        }
 
         foreach (string ancestor in DomainPaths.AncestorsOf(path))
         {
-            if (_files.ContainsKey(ancestor)) throw new IOException($"'{PathOf(ancestor)}' is a file");
-            if (!_directories.Add(ancestor)) break;
+            if (_files.ContainsKey(ancestor))
+            {
+                throw new IOException($"'{PathOf(ancestor)}' is a file");
+            }
+
+            if (!_directories.Add(ancestor))
+            {
+                break;
+            }
         }
 
         _directories.Add(path);
@@ -73,10 +87,14 @@ public sealed class MemoryDomain
     {
         // Out of the lock: a handler may call the domain
         foreach (Watcher watcher in _watchers)
+        {
             if (DomainPaths.IsIn(change.Path.Value, watcher.Directory, watcher.Recursive)
-                || (!change.OldPath.IsEmpty &&
-                    DomainPaths.IsIn(change.OldPath.Value, watcher.Directory, watcher.Recursive)))
+                || (!change.OldPath.IsEmpty
+                    && DomainPaths.IsIn(change.OldPath.Value, watcher.Directory, watcher.Recursive)))
+            {
                 watcher.Handler(change);
+            }
+        }
     }
 
     private void Commit(string path, byte[] data)
@@ -84,9 +102,15 @@ public sealed class MemoryDomain
         FileChangeKind kind;
         lock (_sync)
         {
-            if (IsDisposed) return;
+            if (IsDisposed)
+            {
+                return;
+            }
+
             if (_directories.Contains(path))
+            {
                 throw new UnauthorizedAccessException($"'{PathOf(path)}' became a directory");
+            }
 
             DateTime now = DateTime.UtcNow;
             bool existed = _files.TryGetValue(path, out MemoryFile? old);
@@ -105,7 +129,7 @@ public sealed class MemoryDomain
         {
             lock (domain._sync)
             {
-                domain._watchers = domain._watchers.Where(w => !ReferenceEquals(w, watcher)).ToArray();
+                domain._watchers = [.. domain._watchers.Where(w => !ReferenceEquals(w, watcher))];
             }
         }
     }
@@ -129,22 +153,32 @@ public sealed class MemoryDomain
 
         public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
         {
-            if (cancellationToken.IsCancellationRequested) _failed = true;
+            if (cancellationToken.IsCancellationRequested)
+            {
+                _failed = true;
+            }
+
             return base.WriteAsync(buffer, offset, count, cancellationToken);
         }
 
         public override ValueTask WriteAsync(
             ReadOnlyMemory<byte> buffer,
-            CancellationToken cancellationToken = default
-        )
+            CancellationToken cancellationToken = default)
         {
-            if (cancellationToken.IsCancellationRequested) _failed = true;
+            if (cancellationToken.IsCancellationRequested)
+            {
+                _failed = true;
+            }
+
             return base.WriteAsync(buffer, cancellationToken);
         }
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing && Interlocked.Exchange(ref _committed, 1) == 0 && !_failed) _domain.Commit(_path, ToArray());
+            if (disposing && Interlocked.Exchange(ref _committed, 1) == 0 && !_failed)
+            {
+                _domain.Commit(_path, ToArray());
+            }
 
             base.Dispose(disposing);
         }
@@ -178,21 +212,32 @@ public sealed class MemoryDomain
     /// <inheritdoc/>
     protected override IEnumerable<FileEntry> EnumerateCore(string directory, string pattern, bool recursive)
     {
-        List<FileEntry> entries = new();
+        List<FileEntry> entries = [];
         lock (_sync)
         {
-            if (!_directories.Contains(directory)) throw DirectoryNotFound(directory);
+            if (!_directories.Contains(directory))
+            {
+                throw DirectoryNotFound(directory);
+            }
 
             foreach (string path in _directories)
-                if (DomainPaths.IsIn(path, directory, recursive) &&
-                    DomainPaths.Matches(pattern, DomainPaths.NameOf(path)))
+            {
+                if (DomainPaths.IsIn(path, directory, recursive)
+                    && DomainPaths.Matches(pattern, DomainPaths.NameOf(path)))
+                {
                     entries.Add(DirectoryEntryOf(path));
+                }
+            }
 
             foreach ((string path, MemoryFile file) in _files)
-                if (DomainPaths.IsIn(path, directory, recursive) &&
-                    DomainPaths.Matches(pattern, DomainPaths.NameOf(path)))
+            {
+                if (DomainPaths.IsIn(path, directory, recursive)
+                    && DomainPaths.Matches(pattern, DomainPaths.NameOf(path)))
+                {
                     entries.Add(FileEntryOf(path, file.Data.Length, file.CreationTimeUtc, file.LastWriteTimeUtc,
                         file.Revision));
+                }
+            }
         }
 
         entries.Sort((left, right) => left.Path.CompareTo(right.Path));
@@ -206,7 +251,10 @@ public sealed class MemoryDomain
         lock (_sync)
         {
             if (_directories.Contains(path))
+            {
                 throw new UnauthorizedAccessException($"'{PathOf(path)}' is a directory");
+            }
+
             _files.TryGetValue(path, out file);
         }
 
@@ -219,7 +267,9 @@ public sealed class MemoryDomain
         }
 
         if (!options.Writes)
+        {
             return new MemoryStream(file!.Data, 0, file.Data.Length, false, true);
+        }
 
         bool keep = file is not null && options.Mode is FileMode.Open or FileMode.OpenOrCreate or FileMode.Append;
         return new CommitStream(this, path, keep ? file!.Data : [], options.Mode == FileMode.Append);
@@ -253,7 +303,10 @@ public sealed class MemoryDomain
             created = AddDirectories(path);
         }
 
-        if (created) Notify(new FileChange(FileChangeKind.Created, PathOf(path)));
+        if (created)
+        {
+            Notify(new FileChange(FileChangeKind.Created, PathOf(path)));
+        }
     }
 
     /// <inheritdoc/>
@@ -263,17 +316,29 @@ public sealed class MemoryDomain
         {
             if (!_files.Remove(path))
             {
-                if (!_directories.Contains(path)) return false;
+                if (!_directories.Contains(path))
+                {
+                    return false;
+                }
 
-                string[] inside = _files.Keys.Where(file => DomainPaths.IsIn(file, path, true))
-                    .Concat(_directories.Where(directory => DomainPaths.IsIn(directory, path, true)))
-                    .ToArray();
+                string[] inside =
+                [
+                    .. _files.Keys.Where(file => DomainPaths.IsIn(file, path, true)),
+                    .. _directories.Where(directory => DomainPaths.IsIn(directory, path, true))
+                ];
                 if (inside.Length > 0 && !recursive)
+                {
                     throw new IOException($"'{PathOf(path)}' is not empty");
+                }
 
                 foreach (string item in inside)
+                {
                     if (!_files.Remove(item))
+                    {
                         _directories.Remove(item);
+                    }
+                }
+
                 _directories.Remove(path);
             }
         }
@@ -290,9 +355,14 @@ public sealed class MemoryDomain
             if (_files.TryGetValue(source, out MemoryFile? file))
             {
                 if (_directories.Contains(destination))
+                {
                     throw new IOException($"'{PathOf(destination)}' is a directory");
+                }
+
                 if (_files.ContainsKey(destination) && !overwrite)
+                {
                     throw new IOException($"'{PathOf(destination)}' exists already");
+                }
 
                 AddDirectories(DomainPaths.ParentOf(destination));
                 _files.Remove(source);
@@ -301,7 +371,9 @@ public sealed class MemoryDomain
             else if (_directories.Contains(source))
             {
                 if (_files.ContainsKey(destination) || _directories.Contains(destination))
+                {
                     throw new IOException($"'{PathOf(destination)}' exists already");
+                }
 
                 AddDirectories(DomainPaths.ParentOf(destination));
                 string prefix = source + "/";
@@ -336,7 +408,10 @@ public sealed class MemoryDomain
         lock (_sync)
         {
             if (!_directories.Contains(directory))
+            {
                 throw DirectoryNotFound(directory);
+            }
+
             _watchers = [.. _watchers, watcher];
         }
 

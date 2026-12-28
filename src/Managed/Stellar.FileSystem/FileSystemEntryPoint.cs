@@ -20,14 +20,24 @@ public sealed class FileSystemEntryPoint(RuntimeConfiguration configuration)
     /// <inheritdoc />
     public override int Run<TContext>(ref readonly TContext context)
     {
-        if (context.Services is not { } services) return 1;
+        if (context.Services is not { } services)
+        {
+            return 1;
+        }
 
         _services = services;
         _fileSystem = VirtualFileSystem.CreateDefault();
 
-        var settings = OptionReader.Read<FileSystemSettings>(RuntimeConfiguration);
-        foreach (string problem in settings.Problems) context.Logger?.Warning(problem);
-        foreach (DomainMount mount in EngineMounts.Of(RuntimeConfiguration, settings)) _fileSystem.Mount(mount);
+        FileSystemSettings settings = OptionReader.Read<FileSystemSettings>(RuntimeConfiguration);
+        foreach (string problem in settings.Problems)
+        {
+            context.Logger?.Warning(problem);
+        }
+
+        foreach (DomainMount mount in EngineMounts.Of(RuntimeConfiguration, settings))
+        {
+            _fileSystem.Mount(mount);
+        }
 
         services.Set<IFileSystem>(_fileSystem);
 
@@ -37,10 +47,17 @@ public sealed class FileSystemEntryPoint(RuntimeConfiguration configuration)
     /// <inheritdoc />
     public override void RequestStop<TContext>(ref readonly TContext context)
     {
-        if (_services is not { } services) return;
+        if (_services is not { } services)
+        {
+            return;
+        }
+
         _services = null;
 
-        if (ReferenceEquals(services.Find<IFileSystem>(), _fileSystem)) services.Remove<IFileSystem>();
+        if (ReferenceEquals(services.Find<IFileSystem>(), _fileSystem))
+        {
+            services.Remove<IFileSystem>();
+        }
     }
 
     /// <inheritdoc />

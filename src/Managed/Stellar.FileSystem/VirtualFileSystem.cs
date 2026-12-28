@@ -32,8 +32,10 @@ public sealed class VirtualFileSystem
         {
             base.Validate(key, value);
             if (value.Scheme != key)
+            {
                 throw new ArgumentException($"The driver of '{value.Scheme}' cannot be set under '{key}'",
                     nameof(value));
+            }
         }
     }
 
@@ -102,22 +104,26 @@ public sealed class VirtualFileSystem
     {
         string name = FileSystemNames.NormalizeName(mount.Name, nameof(mount));
         if (!_drivers.TryGet(mount.Scheme, out IFileDriver? driver))
-            throw new InvalidOperationException($"No driver of the scheme '{mount.Scheme}' is there, " +
-                                                $"for the domain '{name}'");
+        {
+            throw new InvalidOperationException($"No driver of the scheme '{mount.Scheme}' is there, "
+                                                + $"for the domain '{name}'");
+        }
 
         IDomain domain;
         lock (_mounting)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (_domains.Contains(name))
+            {
                 throw new InvalidOperationException($"A domain '{name}' is mounted already");
+            }
 
             domain = driver.Mount(mount with { Name = name }, this);
             if (domain.Name != name)
             {
                 domain.Dispose();
-                throw new InvalidOperationException($"The driver of '{mount.Scheme}' " +
-                                                    $"mounted '{domain.Name}' instead of '{name}'");
+                throw new InvalidOperationException($"The driver of '{mount.Scheme}' "
+                                                    + $"mounted '{domain.Name}' instead of '{name}'");
             }
 
             _domains.Set(name, domain);
@@ -135,7 +141,10 @@ public sealed class VirtualFileSystem
         IDomain? domain;
         lock (_mounting)
         {
-            if (!_domains.TryRemove(name, out domain)) return false;
+            if (!_domains.TryRemove(name, out domain))
+            {
+                return false;
+            }
         }
 
         // Out of the file system, still working: whoever holds data of it lets go
@@ -158,10 +167,17 @@ public sealed class VirtualFileSystem
     {
         lock (_mounting)
         {
-            if (_disposed) return;
+            if (_disposed)
+            {
+                return;
+            }
+
             _disposed = true;
         }
 
-        foreach (string name in _domains.Keys) Unmount(name);
+        foreach (string name in _domains.Keys)
+        {
+            Unmount(name);
+        }
     }
 }

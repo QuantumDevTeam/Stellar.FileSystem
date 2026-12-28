@@ -20,9 +20,12 @@ public sealed class MemoryRandomAccessFile(FilePath path, ReadOnlyMemory<byte> d
     public int Read(long offset, Span<byte> buffer)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(offset);
-        if (offset >= data.Length) return 0;
+        if (offset >= data.Length)
+        {
+            return 0;
+        }
 
-        var count = (int)Math.Min(buffer.Length, data.Length - offset);
+        int count = (int)Math.Min(buffer.Length, data.Length - offset);
         data.Span.Slice((int)offset, count).CopyTo(buffer);
         return count;
     }

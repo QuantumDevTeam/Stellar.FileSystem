@@ -14,7 +14,10 @@ public sealed class FoldersTests
     public void Dispose()
     {
         _files.Dispose();
-        if (Directory.Exists(_root)) Directory.Delete(_root, true);
+        if (Directory.Exists(_root))
+        {
+            Directory.Delete(_root, true);
+        }
     }
 
     private static string SourceOf(RuntimeConfiguration configuration, FilePath root)
@@ -40,7 +43,10 @@ public sealed class FoldersTests
         ];
 
         folders.Should().OnlyContain(folder => Path.IsPathFullyQualified(folder));
-        if (OperatingSystem.IsWindows()) SystemFolders.AppData.LocalLow.Should().EndWith("LocalLow");
+        if (OperatingSystem.IsWindows())
+        {
+            SystemFolders.AppData.LocalLow.Should().EndWith("LocalLow");
+        }
     }
 
     [Fact]
@@ -59,8 +65,10 @@ public sealed class FoldersTests
         var configuration = new RuntimeConfiguration { CompanyName = company, ProjectName = project };
 
         foreach (DomainMount mount in EngineMounts.Of(configuration).Where(mount => mount.Name == "user"))
+        {
             Path.GetFullPath(mount.Source)
                 .Should().StartWith(SystemFolders.AppData.Roaming + Path.DirectorySeparatorChar);
+        }
     }
 
     [Fact]
@@ -80,7 +88,7 @@ public sealed class FoldersTests
     public void ALazyDirectory_IsCreatedByTheFirstWrite()
     {
         MountLazy(_root);
-        FilePath file = FilePath.Parse("disk://a/b.txt");
+        var file = FilePath.Parse("disk://a/b.txt");
 
         _files.Exists(file).Should().BeFalse();
         _files.Enumerate(FilePath.Root("disk")).Should().BeEmpty();
@@ -94,7 +102,7 @@ public sealed class FoldersTests
     public async Task Text_IsWrittenAndReadAsync()
     {
         MountLazy(_root);
-        FilePath file = FilePath.Parse("disk://a.txt");
+        var file = FilePath.Parse("disk://a.txt");
 
         await _files.WriteAllTextAsync(file, "привет", true);
         (await _files.ReadAllTextAsync(file)).Should().Be("привет");
@@ -106,7 +114,7 @@ public sealed class FoldersTests
     public async Task ACancelledAtomicWrite_LeavesTheFile(string scheme)
     {
         _files.Mount(new DomainMount("disk", new DomainScheme(scheme), _root));
-        FilePath file = FilePath.Parse("disk://a.txt");
+        var file = FilePath.Parse("disk://a.txt");
         await _files.WriteAllTextAsync(file, "old");
 
         using var cancellation = new CancellationTokenSource();
@@ -125,7 +133,10 @@ public sealed class FoldersTests
         await write.Should().ThrowAsync<OperationCanceledException>();
         // ReSharper disable once MethodSupportsCancellation
         (await _files.ReadAllTextAsync(file)).Should().Be("old");
-        if (scheme == "dir") Directory.GetFiles(_root).Should().HaveCount(1);
+        if (scheme == "dir")
+        {
+            Directory.GetFiles(_root).Should().HaveCount(1);
+        }
     }
 
     [Fact]
@@ -147,7 +158,10 @@ public sealed class FoldersTests
 
         // Opened, not closed yet: the only change is the copy
         copies.Should().Be(1);
-        foreach (Stream stream in streams) await stream.DisposeAsync();
+        foreach (Stream stream in streams)
+        {
+            await stream.DisposeAsync();
+        }
     }
 
     [Fact]

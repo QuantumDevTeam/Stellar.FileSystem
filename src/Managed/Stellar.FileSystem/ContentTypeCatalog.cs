@@ -18,7 +18,7 @@ public sealed class ContentTypeCatalog()
         var catalog = new ContentTypeCatalog();
 
         // text
-        foreach (var (extension, mediaType) in new[]
+        foreach ((string extension, string mediaType) in new[]
                  {
                      // application/*
                      (".json", "application/json"), (".xml", "application/xml"), (".yaml", "application/yaml"),
@@ -37,10 +37,12 @@ public sealed class ContentTypeCatalog()
                      // images
                      (".svg", "image/svg+xml")
                  })
+        {
             catalog.Set(extension, new ContentType(mediaType, ContentKind.Text, "utf-8"));
+        }
 
         // binary
-        foreach (var (extension, mediaType) in new[]
+        foreach ((string extension, string mediaType) in new[]
                  {
                      // images
                      (".png", "image/png"), (".jpg", "image/jpeg"), (".jpeg", "image/jpeg"), (".bmp", "image/bmp"),
@@ -57,9 +59,11 @@ public sealed class ContentTypeCatalog()
                      // other
                      (".bin", "application/octet-stream"),
                      (".zip", "application/zip"),
-                     (".dll", "application/x-msdownload"),
+                     (".dll", "application/x-msdownload")
                  })
+        {
             catalog.Set(extension, new ContentType(mediaType, ContentKind.Binary));
+        }
 
         return catalog;
     }
@@ -67,8 +71,8 @@ public sealed class ContentTypeCatalog()
     /// <inheritdoc/>
     public ContentType Resolve(FilePath path)
     {
-        var extension = path.Extension;
-        return extension.Length > 0 && TryGet(extension, out var contentType)
+        string extension = path.Extension;
+        return extension.Length > 0 && TryGet(extension, out ContentType contentType)
             ? contentType
             : ContentType.OctetStream;
     }
@@ -78,8 +82,11 @@ public sealed class ContentTypeCatalog()
     {
         ArgumentNullException.ThrowIfNull(key);
         if (key.Length < 2 || key[0] != '.' || key.IndexOfAny(['/', '\\', ' ']) >= 0)
-            throw new ArgumentException($"'{key}' is not an extension: " +
-                                        $"expected a dot and a name, such as .png", nameof(key));
+        {
+            throw new ArgumentException($"'{key}' is not an extension: " + $"expected a dot and a name, such as .png",
+                nameof(key));
+        }
+
         return key;
     }
 
@@ -87,6 +94,8 @@ public sealed class ContentTypeCatalog()
     protected override void Validate(string key, ContentType value)
     {
         if (value.IsUnknown)
+        {
             throw new ArgumentException($"The unknown content type cannot be set for '{key}'", nameof(value));
+        }
     }
 }
