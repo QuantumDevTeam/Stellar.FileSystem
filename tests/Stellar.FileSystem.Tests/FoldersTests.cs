@@ -66,8 +66,10 @@ public sealed class FoldersTests
 
         foreach (DomainMount mount in EngineMounts.Of(configuration).Where(mount => mount.Name == "user"))
         {
-            Path.GetFullPath(mount.Source)
-                .Should().StartWith(SystemFolders.AppData.Roaming + Path.DirectorySeparatorChar);
+            Path
+                .GetFullPath(mount.Source)
+                .Should()
+                .StartWith(SystemFolders.AppData.Roaming + Path.DirectorySeparatorChar);
         }
     }
 
@@ -151,9 +153,11 @@ public sealed class FoldersTests
             new Dictionary<string, string> { ["write"] = "mods" }));
 
 
-        Stream[] streams = await Task.WhenAll(Enumerable.Range(0, 16).Select(_ => Task.Run(async () =>
-            await _files.OpenAsync(FilePath.Parse("all://a.txt"),
-                new FileOpenOptions(FileMode.Open, FileAccess.ReadWrite)))));
+        Stream[] streams = await Task.WhenAll(Enumerable
+            .Range(0, 16)
+            .Select(_ => Task.Run(async () =>
+                await _files.OpenAsync(FilePath.Parse("all://a.txt"),
+                    new FileOpenOptions(FileMode.Open, FileAccess.ReadWrite)))));
 
 
         // Opened, not closed yet: the only change is the copy

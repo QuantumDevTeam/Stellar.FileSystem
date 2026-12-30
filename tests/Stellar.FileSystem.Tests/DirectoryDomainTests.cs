@@ -29,20 +29,26 @@ public sealed class DirectoryDomainTests
     [Fact]
     public void ARelativeSource_IsRefused()
     {
-        _fileSystem.Invoking(fs => fs.Mount(new DomainMount("rel", DomainScheme.Directory, "relative/dir")))
-            .Should().Throw<ArgumentException>();
+        _fileSystem
+            .Invoking(fs => fs.Mount(new DomainMount("rel", DomainScheme.Directory, "relative/dir")))
+            .Should()
+            .Throw<ArgumentException>();
     }
 
     [Fact]
     public void ReadOnly_NeedsTheDirectory_AndRefusesWrites()
     {
         Dictionary<string, string> options = new() { ["readonly"] = "true" };
-        _fileSystem.Invoking(fs =>
+        _fileSystem
+            .Invoking(fs =>
                 fs.Mount(new DomainMount("missing", DomainScheme.Directory, Path.Combine(_root, "missing"), options)))
-            .Should().Throw<DirectoryNotFoundException>();
+            .Should()
+            .Throw<DirectoryNotFoundException>();
 
         _fileSystem.Mount(new DomainMount("ro", DomainScheme.Directory, _root, options));
-        _fileSystem.Invoking(fs => fs.WriteAllText(FilePath.Parse("ro://a.txt"), "x")).Should()
+        _fileSystem
+            .Invoking(fs => fs.WriteAllText(FilePath.Parse("ro://a.txt"), "x"))
+            .Should()
             .Throw<NotSupportedException>();
     }
 
@@ -84,11 +90,19 @@ public sealed class DirectoryDomainTests
         _fileSystem.WriteAllText(FilePath.Parse("disk://a/one.txt"), "1");
         _fileSystem.WriteAllText(FilePath.Parse("disk://a/b/two.json"), "2");
 
-        _fileSystem.Enumerate(FilePath.Parse("disk://a")).Select(e => e.Path.Value).Should()
+        _fileSystem
+            .Enumerate(FilePath.Parse("disk://a"))
+            .Select(e => e.Path.Value)
+            .Should()
             .BeEquivalentTo("a/one.txt", "a/b");
-        _fileSystem.Enumerate(FilePath.Root("disk"), "*.json", true).Select(e => e.Path.Value).Should()
+        _fileSystem
+            .Enumerate(FilePath.Root("disk"), "*.json", true)
+            .Select(e => e.Path.Value)
+            .Should()
             .Equal("a/b/two.json");
-        _fileSystem.Invoking(fs => fs.Enumerate(FilePath.Parse("disk://none")).ToList()).Should()
+        _fileSystem
+            .Invoking(fs => fs.Enumerate(FilePath.Parse("disk://none")).ToList())
+            .Should()
             .Throw<DirectoryNotFoundException>();
     }
 

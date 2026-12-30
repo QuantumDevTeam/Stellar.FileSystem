@@ -145,8 +145,10 @@ public sealed class EntryPointTests
         Run(entryPoint, _services);
 
         IFileSystem files = _services.Find<IFileSystem>()!;
-        files.Invoking(it => it.WriteAllText(FilePath.Parse("app://a.txt"), "text"))
-            .Should().Throw<NotSupportedException>();
+        files
+            .Invoking(it => it.WriteAllText(FilePath.Parse("app://a.txt"), "text"))
+            .Should()
+            .Throw<NotSupportedException>();
         File.Exists(Path.Combine(AppContext.BaseDirectory, "a.txt")).Should().BeFalse();
 
         Stop(entryPoint);
@@ -185,7 +187,8 @@ public sealed class EntryPointTests
         Run(second, otherServices);
 
         Stop(first);
-        otherServices.Find<IFileSystem>()!.Domains.Keys.Should()
+        otherServices.Find<IFileSystem>()!
+            .Domains.Keys.Should()
             .BeEquivalentTo("app", "user", "local", "locallow", "temp");
 
         Stop(second);

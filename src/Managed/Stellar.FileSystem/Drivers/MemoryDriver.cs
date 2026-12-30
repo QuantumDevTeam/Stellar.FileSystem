@@ -378,7 +378,8 @@ public sealed class MemoryDomain
                 AddDirectories(DomainPaths.ParentOf(destination));
                 string prefix = source + "/";
                 foreach (string directory in _directories
-                             .Where(d => d == source || d.StartsWith(prefix, StringComparison.Ordinal)).ToArray())
+                             .Where(d => d == source || d.StartsWith(prefix, StringComparison.Ordinal))
+                             .ToArray())
                 {
                     _directories.Remove(directory);
                     _directories.Add(destination + directory.Substring(source.Length));

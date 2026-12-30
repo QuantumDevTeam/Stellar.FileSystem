@@ -1,4 +1,3 @@
-# The code style of Starlet. The source is StellarEngine-Core; the other repositories carry the same file.
 # csharp_*, dotnet_* are read by any editor, cpp_* by Visual Studio and VS Code, resharper_* by Rider and ReSharper.
 # There is no .clang-format on purpose: it breaks C++/CLI, and an editor that finds one ignores the cpp_* keys.
 root = true
@@ -87,6 +86,10 @@ resharper_csharp_wrap_before_ternary_opsigns = true
 resharper_csharp_align_multiline_binary_expressions_chain = true
 # A condition that does not fit is broken before every && and ||, not in the middle
 resharper_csharp_wrap_chained_binary_expressions = chop_if_long
+# A chain of calls that is broken or does not fit has one call per line and its source on a line of its own: the editor
+# shows the type after every step. In a collection expression it is always written so, that is for the author
+resharper_csharp_wrap_chained_method_calls = chop_if_long
+resharper_csharp_wrap_before_first_method_call = true
 
 # Wrapped parameters start on a new line; ")" stays after the last one
 resharper_csharp_keep_existing_declaration_parens_arrangement = false
