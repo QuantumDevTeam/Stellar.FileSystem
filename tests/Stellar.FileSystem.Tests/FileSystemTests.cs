@@ -26,9 +26,13 @@ public class FileSystemTests
         fileSystem.Domains.Contains("ASSETS").Should().BeTrue();
         fileSystem.Domains.Contains("not a name").Should().BeFalse();
         fileSystem.Invoking(fs => fs.Domains.Get("nowhere")).Should().Throw<DomainNotFoundException>();
-        fileSystem.Invoking(fs => fs.Mount(new DomainMount("assets", DomainScheme.Memory, ""))).Should()
+        fileSystem
+            .Invoking(fs => fs.Mount(new DomainMount("assets", DomainScheme.Memory, "")))
+            .Should()
             .Throw<InvalidOperationException>();
-        fileSystem.Invoking(fs => fs.Mount(new DomainMount("net", new DomainScheme("net"), ""))).Should()
+        fileSystem
+            .Invoking(fs => fs.Mount(new DomainMount("net", new DomainScheme("net"), "")))
+            .Should()
             .Throw<InvalidOperationException>();
     }
 
@@ -37,15 +41,21 @@ public class FileSystemTests
     {
         using var fileSystem = VirtualFileSystem.CreateDefault();
 
-        fileSystem.Drivers.Keys.Should().BeEquivalentTo([
-            DomainScheme.Directory, DomainScheme.Assembly, DomainScheme.Memory, DomainScheme.Overlay
-        ]);
+        fileSystem
+            .Drivers.Keys.Should()
+            .BeEquivalentTo([
+                DomainScheme.Directory, DomainScheme.Assembly, DomainScheme.Memory, DomainScheme.Overlay
+            ]);
         fileSystem.Invoking(fs => fs.AddDriver(new Drivers.MemoryDriver())).Should().Throw<InvalidOperationException>();
-        fileSystem.Invoking(fs => fs.Drivers.Set(new DomainScheme("zip"), new Drivers.MemoryDriver())).Should()
+        fileSystem
+            .Invoking(fs => fs.Drivers.Set(new DomainScheme("zip"), new Drivers.MemoryDriver()))
+            .Should()
             .Throw<ArgumentException>();
 
         fileSystem.Drivers.Remove(DomainScheme.Memory).Should().BeTrue();
-        fileSystem.Invoking(fs => fs.Mount(new DomainMount("m", DomainScheme.Memory, ""))).Should()
+        fileSystem
+            .Invoking(fs => fs.Mount(new DomainMount("m", DomainScheme.Memory, "")))
+            .Should()
             .Throw<InvalidOperationException>();
     }
 
@@ -127,9 +137,13 @@ public class FileSystemTests
         }
 
         fileSystem.ReadAllText(path).Should().Be("ab");
-        fileSystem.Invoking(fs => fs.Open(path, new FileOpenOptions(FileMode.CreateNew, FileAccess.Write))).Should()
+        fileSystem
+            .Invoking(fs => fs.Open(path, new FileOpenOptions(FileMode.CreateNew, FileAccess.Write)))
+            .Should()
             .Throw<IOException>();
-        fileSystem.Invoking(fs => fs.WriteAllText(FilePath.Parse("mem://log.txt/inner.txt"), "x")).Should()
+        fileSystem
+            .Invoking(fs => fs.WriteAllText(FilePath.Parse("mem://log.txt/inner.txt"), "x"))
+            .Should()
             .Throw<IOException>();
     }
 
@@ -140,10 +154,16 @@ public class FileSystemTests
         fileSystem.WriteAllText(FilePath.Parse("mem://a/one.txt"), "1");
         fileSystem.WriteAllText(FilePath.Parse("mem://a/b/two.json"), "2");
 
-        fileSystem.Enumerate(FilePath.Parse("mem://a")).Select(e => e.Path.ToString())
-            .Should().Equal("mem://a/b", "mem://a/one.txt");
-        fileSystem.Enumerate(FilePath.Root("mem"), "*.json", true).Select(e => e.Path.Value)
-            .Should().Equal("a/b/two.json");
+        fileSystem
+            .Enumerate(FilePath.Parse("mem://a"))
+            .Select(e => e.Path.ToString())
+            .Should()
+            .Equal("mem://a/b", "mem://a/one.txt");
+        fileSystem
+            .Enumerate(FilePath.Root("mem"), "*.json", true)
+            .Select(e => e.Path.Value)
+            .Should()
+            .Equal("a/b/two.json");
 
         fileSystem.Move(FilePath.Parse("mem://a"), FilePath.Parse("mem://c"));
         fileSystem.ReadAllText(FilePath.Parse("mem://c/b/two.json")).Should().Be("2");
@@ -173,8 +193,11 @@ public class FileSystemTests
 
         fileSystem.WriteAllText(FilePath.Parse("mem://watched/c.txt"), "after");
 
-        changes.Select(c => c.Kind).Should().Equal(
-            FileChangeKind.Created, FileChangeKind.Changed, FileChangeKind.Renamed, FileChangeKind.Deleted);
+        changes
+            .Select(c => c.Kind)
+            .Should()
+            .Equal(
+                FileChangeKind.Created, FileChangeKind.Changed, FileChangeKind.Renamed, FileChangeKind.Deleted);
         changes[2].OldPath.Should().Be(FilePath.Parse("mem://watched/a.txt"));
     }
 
@@ -201,9 +224,13 @@ public class FileSystemTests
         fileSystem.Mount(new DomainMount("self", DomainScheme.Assembly,
             typeof(FileSystemTests).Assembly.GetName().Name!));
 
-        fileSystem.Invoking(fs => fs.WriteAllText(FilePath.Parse("self://data/hello.txt"), "x")).Should()
+        fileSystem
+            .Invoking(fs => fs.WriteAllText(FilePath.Parse("self://data/hello.txt"), "x"))
+            .Should()
             .Throw<NotSupportedException>();
-        fileSystem.Invoking(fs => fs.Watch(FilePath.Root("self"), true, _ => { })).Should()
+        fileSystem
+            .Invoking(fs => fs.Watch(FilePath.Root("self"), true, _ => { }))
+            .Should()
             .Throw<NotSupportedException>();
     }
 
@@ -219,7 +246,10 @@ public class FileSystemTests
         fileSystem.TryGetMemory(path, out ReadOnlyMemory<byte> memory).Should().BeTrue();
         Encoding.UTF8.GetString(memory.Span).Should().Be("Hello from the assembly");
         fileSystem.GetEntry(path).Content.IsText.Should().BeTrue();
-        fileSystem.Enumerate(FilePath.Root("self"), recursive: true).Select(e => e.Path.Value).Should()
+        fileSystem
+            .Enumerate(FilePath.Root("self"), recursive: true)
+            .Select(e => e.Path.Value)
+            .Should()
             .Contain(["data", "data/hello.txt"]);
     }
 
@@ -235,8 +265,11 @@ public class FileSystemTests
 
         fileSystem.ReadAllText(FilePath.Parse("game://textures/hero.txt")).Should().Be("mod hero");
         fileSystem.ReadAllText(FilePath.Parse("game://textures/enemy.txt")).Should().Be("base enemy");
-        fileSystem.Enumerate(FilePath.Parse("game://textures")).Select(e => e.Path.ToString())
-            .Should().BeEquivalentTo("game://textures/hero.txt", "game://textures/enemy.txt");
+        fileSystem
+            .Enumerate(FilePath.Parse("game://textures"))
+            .Select(e => e.Path.ToString())
+            .Should()
+            .BeEquivalentTo("game://textures/hero.txt", "game://textures/enemy.txt");
         fileSystem.GetEntry(FilePath.Parse("game://textures/enemy.txt")).Path.Domain.Should().Be("game");
 
         using (Stream stream = fileSystem.Open(FilePath.Parse("game://textures/enemy.txt"), FileOpenOptions.Append))
@@ -256,10 +289,14 @@ public class FileSystemTests
     {
         using VirtualFileSystem fileSystem = WithMemory("base");
 
-        fileSystem.Invoking(fs => fs.Mount(new DomainMount("loop", DomainScheme.Overlay, "loop,base"))).Should()
+        fileSystem
+            .Invoking(fs => fs.Mount(new DomainMount("loop", DomainScheme.Overlay, "loop,base")))
+            .Should()
             .Throw<ArgumentException>();
         fileSystem.Mount(new DomainMount("view", DomainScheme.Overlay, "base"));
-        fileSystem.Invoking(fs => fs.WriteAllText(FilePath.Parse("view://a.txt"), "x")).Should()
+        fileSystem
+            .Invoking(fs => fs.WriteAllText(FilePath.Parse("view://a.txt"), "x"))
+            .Should()
             .Throw<NotSupportedException>();
     }
 }

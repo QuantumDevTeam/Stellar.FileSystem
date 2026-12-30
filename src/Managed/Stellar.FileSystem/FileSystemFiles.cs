@@ -101,7 +101,8 @@ public static class FileSystemFiles
             return memory.ToArray();
         }
 
-        await using Stream stream = await domain.OpenAsync(path.Value,
+        await using Stream stream = await domain
+            .OpenAsync(path.Value,
                 FileOpenOptions.Read with { Flags = FileOpenFlags.Sequential }, cancellationToken)
             .ConfigureAwait(false);
         var buffer = new MemoryStream(stream.CanSeek ? (int)Math.Min(stream.Length, int.MaxValue) : 0);
